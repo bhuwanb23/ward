@@ -1,5 +1,7 @@
 # Ward — executive summary (team lead)
 
+> **Historical planning snapshot (December 6, 2026).** Prototype and Phase 2 are now implemented. See the root [`README.md`](../README.md) for the current judge-facing status and verified commands.
+
 **Date:** December 6, 2026. **Phase:** Research / Define / Ideate–Decide **complete. Prototype not started.** **Deadline:** December 11, 6:00pm PST. **Internal target:** submit December 10.
 
 > **No code is being written in this phase.** Everything currently in the folder tree is documentation. An earlier provisional code scaffold exists and is explicitly superseded by the locked spec — see the warning in `ops/04-prototype-handoff.md`.
