@@ -1,0 +1,19 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+.DS_Store
+
+# IMPORTANT: the persisted Relate store is a required deliverable.
+# Do NOT add *.rl or neo_db/*.rl to this file.
+# demo-output/, demo/assets/raw/, and video exports may be ignored:
+demo/assets/raw/
+*.mp4.raw
+
+# Generated launch-video assets (brag-slim)
+brag-output/
+brag-output-*/
+node_modules/
+frames/
