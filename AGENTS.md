@@ -1,6 +1,6 @@
 ## Phase status
 
-**Research / Define / Ideate–Decide are complete. Prototype has not started. No code should be written in this phase.** The canonical design is `docs/process/06-locked-spec.md`. Any existing `ward/`, `demo/`, `tests/` code is a superseded provisional scaffold — do not build on it.
+**Research / Define / Ideate–Decide, Prototype, and Phase 2 are complete. Phase 3 documentation is in progress.** The canonical design is `docs/process/06-locked-spec.md`; the judge-facing entry point is `README.md`. The implementation lives in `ward/`, `demo/`, `stub/`, and `build_store.py`.
 
 ## relate
 
@@ -21,10 +21,10 @@ Relate, the embedded Cypher graph database (relatedb.ai). The planned persisted 
 
 ## Project rules for Ward
 
-- Scope is locked: exactly two operations — `ward check <decision_id>` and `ward trace <step_id>`. No third command without a team-lead decision.
+- Scope is locked: exactly two core operations — `ward check <decision_id>` and `ward trace <step_id>`. `ward viz` is an optional read-only visualization authorized as Phase 2 stretch; it is not a third core operation.
 - `SUPERSEDES` points newer → older (`dec-2 → dec-1`); `ward check` walks incoming edges. This reverses the provisional scaffold.
 - The canonical Cypher is in `docs/process/06-locked-spec.md`, mirrored in `neo_db/queries/`.
 - The baseline `decisions.md` stays wrong on purpose — it is the control in the demo.
 - IDs are fixed strings (`dec-1`, `ev-2`, `step-3`). No `uuid4()` — the `.rl` must be reproducible.
 - One writable process per store: sessions are sequential, never concurrent.
-- Dependencies: `relate-db==1.5.0` and `requests` only. License: MIT.
+- Dependencies: `relate-db==1.5.0` and `requests`; `neo4j-viz==1.14.0` is required only for the optional `ward viz`. License: MIT.

@@ -1,8 +1,8 @@
 # Ward — documentation index
 
-**Current phase:** Research → Define → Ideate/Decide **complete**. Prototype **not started**. No implementation is authorized yet. The **narrative source of truth** is [`process/07-final-idea-document.md`](process/07-final-idea-document.md); the technical spec is [`process/06-locked-spec.md`](process/06-locked-spec.md); verified API assumptions are in [`research/07-api-assumption-checks.md`](research/07-api-assumption-checks.md).
+**Current phase:** Research → Define → Ideate/Decide, Prototype, and Phase 2 **complete**. Phase 3 documentation is in progress. The **judge-facing entry point** is the root [`README.md`](../README.md); the implementation lives in `ward/`, `demo/`, `stub/`, and `build_store.py`. The **narrative source of truth** remains [`process/07-final-idea-document.md`](process/07-final-idea-document.md); the technical spec is [`process/06-locked-spec.md`](process/06-locked-spec.md); verified API assumptions are in [`research/07-api-assumption-checks.md`](research/07-api-assumption-checks.md).
 
-Everything here is derived from the raw research and decision notes produced during planning, plus the team-lead decisions that closed each stage. The root `README.md` is a *draft* of the judging-facing document; this folder is the evidence trail and the operating manual for the agents.
+Everything here is derived from the raw research and decision notes produced during planning, plus the team-lead decisions that closed each stage. This folder is the evidence trail and the operating manual for the agents.
 
 ## Read in this order
 
@@ -45,7 +45,7 @@ Everything here is derived from the raw research and decision notes produced dur
 | `architecture/03-queries.md` first draft | current `architecture/03-queries.md` + locked spec |
 | `research/02-competition-and-gallery.md` | `research/06-competitive-scan-v2.md` |
 | `ops/03-agent-task-prompts.md` | `ops/04-prototype-handoff.md` |
-| Provisional code scaffold (`ward/`, `demo/`, `tests/`, `neo_db/ward.rl`, `pyproject.toml`, `requirements.txt`, `conftest.py`) | Nothing yet — remove/replace at Prototype kickoff |
+| Provisional code scaffold (`ward/`, `demo/`, `tests/`, `neo_db/ward.rl`, `pyproject.toml`, `requirements.txt`, `conftest.py`) | Implemented in `ward/`, `demo/`, `stub/`, and `build_store.py`; see the root README |
 
 ## Ground rules
 

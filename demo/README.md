@@ -1,9 +1,32 @@
-# Demo folder — reserved for Prototype
+# Demo
 
-No demo code exists yet. We are in the research / define / ideate phase.
+The demo is a two-run comparison against the same stub payment API and the same
+seeded graph.
 
-The locked demo — stub server returning HTTP 410 for `/api/v1/charge` and 200 for `/api/v2/charge`, baseline run, Ward run, and the unverifiable-decision trace — is specified in:
+- `run_baseline.py` reads the flat `decisions.md`, finds `dec-1`, calls
+  `/api/v1/charge`, and gets **410 Gone**. The file was never updated when
+  `dec-2` superseded `dec-1`.
+- `run_ward.py` opens `ward.rl`, calls `ward check dec-1`, sees **STALE**,
+  redirects to `dec-2`, and calls `/api/v2/charge` for **200 OK**.
 
-- `../docs/process/06-locked-spec.md` (canonical design)
-- `../docs/architecture/04-demo-storyboard.md` (shot-by-shot 90-second video)
-- `../docs/ops/04-prototype-handoff.md` (exact seed data, stub contract, agent assignments)
+## Run it
+
+From the repo root, in one terminal:
+
+```bash
+python build_store.py
+python stub/server.py
+```
+
+In a second terminal:
+
+```bash
+python demo/run_baseline.py
+python demo/run_ward.py
+```
+
+The stub listens on `http://localhost:8410` and returns 410 for
+`/api/v1/charge` and 200 for `/api/v2/charge`.
+
+For the 90-second recording plan, see [`video_script.md`](video_script.md). For
+the full project overview, see the root [`README.md`](../README.md).
