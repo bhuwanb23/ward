@@ -22,6 +22,8 @@ rows = list(db.execute("MATCH (p:Person) RETURN p.name AS name"))
 - Queries run **in-process** (native extension), no server, no subprocess.
 - Row results are dicts keyed by the returned column alias, e.g. `row['p.name']`.
 - Parameters are bound with `$name` in Cypher and passed as a dict to `execute`.
+- The API is DB-API 2.0–flavoured: `relate.connect(path)` returns a connection with `execute`, `executemany`, cursors, `commit`/`rollback`, and context-manager support. Single-file mode: `relate.connect("ward.rl")`. `Node` and relationship `element_id` equals Cypher's `elementId()`, so `WHERE elementId(n) = $id` retrieves an entity again.
+- **To verify at Prototype:** whether `relate.connect(path, read_only=True)` is supported in 1.5.0. If not, open normally and issue no writes in the read commands.
 - A graph is a single `.rl` file, a directory, or `:memory:`.
 - CLI machine modes: `--mode envelope|json|jsonl|table`; read-only with `--read-only`; parameters with `--param name=value`.
 - Exit codes: 0 success, 1 runtime, 2 usage, 5 conflict/locked, 6 rejected statement, 7 timeout.

@@ -1,14 +1,9 @@
-// Operation 1: pre-action staleness check
-// An agent calls this BEFORE relying on a cached decision.
-// Parameter: $id — the decision id the agent is about to use.
-// Canonical copy lives in ward/queries.py — keep the two in sync.
+// ward check — pre-action staleness check. LOCKED, verbatim.
+// Canonical: ../../docs/process/06-locked-spec.md
+// Parameter: $decision_id
+// Rows returned => STALE (current head returned). No rows => CURRENT.
 
-MATCH (d:Decision {id: $id})
-OPTIONAL MATCH (d)-[:SUPERSEDES*1..10]->(newer:Decision)
-WITH d, [n IN collect(DISTINCT newer) WHERE n IS NOT NULL] AS chain
-RETURN d.id AS checked_id, d.statement AS original, size(chain) AS hops,
-       CASE WHEN size(chain) = 0 THEN [d.id]
-            ELSE [n IN chain WHERE NOT (n)-[:SUPERSEDES]->(:Decision) | n.id] END AS current_ids,
-       CASE WHEN size(chain) = 0 THEN [d.statement]
-            ELSE [n IN chain WHERE NOT (n)-[:SUPERSEDES]->(:Decision) | n.statement] END AS current_statements,
-       size(chain) > 0 AS stale
+MATCH (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(current:Decision)
+WHERE NOT EXISTS { (current)<-[:SUPERSEDES]-(:Decision) }
+RETURN current.id AS current_decision, current.summary AS current_summary,
+       length(shortestPath((d)<-[:SUPERSEDES*]-(current))) AS hops_behind

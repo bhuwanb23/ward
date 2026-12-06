@@ -1,2 +1,4 @@
+# Drafted for Prototype — not used in this phase.
+# Locked dependency set (docs/process/06-locked-spec.md): exactly these two.
 relate-db==1.5.0
-pytest>=8.0
+requests

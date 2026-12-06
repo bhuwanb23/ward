@@ -1,52 +1,69 @@
-# Graph schema
+# Graph schema — LOCKED
 
-Canonical definition: `../../neo_db/schema.cypher`. The graph is property-graph and schema-optional in Relate, so these are the conventions the write layer enforces.
+Canonical design: `../process/06-locked-spec.md`. This file reflects the final schema, including the `BASED_ON` edge and the corrected `SUPERSEDES` direction. Earlier drafts are superseded.
+
+## Locked schema
+
+```cypher
+(:Task)-[:HAS_RUN]->(:Run)-[:HAS_STEP]->(:Step)
+(:Step)-[:READ]->(:Evidence)
+(:Step)-[:PRODUCED]->(:Decision)
+(:Decision)-[:SUPERSEDES]->(:Decision)
+(:Decision)-[:BASED_ON]->(:Evidence)
+(:Step)-[:USED_DECISION]->(:Decision)
+(:Agent)-[:PERFORMED]->(:Step)
+```
+
+## Direction convention — critical
+
+`SUPERSEDES` points **from the newer decision to the older one**:
+
+```cypher
+(dec-2)-[:SUPERSEDES]->(dec-1)
+```
+
+Therefore `ward check` starts at the decision being checked and walks **incoming** `SUPERSEDES` (←) to find the current head. This is the reverse of the earlier provisional scaffold; this direction is authoritative.
 
 ## Nodes
 
 | Label | Key property | Other properties | Purpose |
 |---|---|---|---|
-| `Agent` | `id` | `name`, `role` | Who performed a step |
-| `Task` | `id` | `title` | The work item being carried out |
-| `Run` | `id` | `task_id`, `label`, `started_at` | One session/run of a task |
-| `Step` | `id` | `run_id`, `seq`, `action`, `note` | One action inside a run |
-| `Evidence` | `id` | `kind`, `content`, `source`, `captured_at` | The fact a decision was based on |
-| `Decision` | `id` | `statement`, `status`, `made_at`, `agent_id`, `evidence_id` | A decision; `evidence_id` may be null (the exception case) |
+| `Task` | `id` (`integrate-payments`) | — | The work item |
+| `Run` | `id` (`run-1` … `run-3`) | `started` | One session |
+| `Step` | `id` (`step-1` … `step-4`) | `action`, `timestamp` | One action in a session |
+| `Agent` | `id` (`agent-a`, `agent-b`) | `name` | Who performed a step |
+| `Evidence` | `id` (`ev-1`, `ev-2`) | `summary`, `source` | The source a decision rests on |
+| `Decision` | `id` (`dec-1`, `dec-2`, `dec-3`) | `summary`, `status` | A decision; `dec-3` has no evidence on purpose |
 
 ## Relationships
 
 | Type | Pattern | Meaning |
 |---|---|---|
-| `HAS_RUN` | `(:Task)-[:HAS_RUN]->(:Run)` | A task is executed in runs |
-| `HAS_STEP` | `(:Run)-[:HAS_STEP]->(:Step)` | A run contains steps |
-| `PERFORMED` | `(:Agent)-[:PERFORMED]->(:Step)` | Attribution |
-| `READ` | `(:Step)-[:READ]->(:Evidence)` | What the step consulted |
-| `PRODUCED` | `(:Step)-[:PRODUCED]->(:Decision)` | What the step decided |
-| `SUPERSEDES` | `(:Decision)-[:SUPERSEDES]->(:Decision)` | The core staleness chain (old → new) |
-| `USED_DECISION` | `(:Step)-[:USED_DECISION]->(:Decision)` | What a step relied on |
+| `HAS_RUN` | `Task → Run` | Three sequential sessions on one task |
+| `HAS_STEP` | `Run → Step` | Steps within a session |
+| `PERFORMED` | `Agent → Step` | Attribution |
+| `READ` | `Step → Evidence` | What the step consulted |
+| `PRODUCED` | `Step → Decision` | What the step decided |
+| `SUPERSEDES` | `Decision → Decision` (new → old) | Staleness chain |
+| `BASED_ON` | `Decision → Evidence` | **Direct provenance edge** — one hop from decision to source |
+| `USED_DECISION` | `Step → Decision` | What a later step relied on — what `check` guards |
 
-## Supersession chain diagram
+## The demo's critical edge
 
-```
-(Step s1) -[:PRODUCED]-> (Decision d1 "use v1") -[:SUPERSEDES]-> (Decision d2 "use v2")
-    |                          ^
-    |                          |
-    +-[:READ]-> (Evidence e1)  +-- produced by (Step s2)
-
-(Step s3) -[:USED_DECISION]-> (d1)   <-- stale reliance; ward check d1 blocks this
+```cypher
+(step-3)-[:USED_DECISION]->(dec-1)
 ```
 
-The exception case: a decision with `evidence_id = null` and no `READ` edge into it. `ward trace` reports it in `unverifiable_decision_ids`.
+Session B's step relies on the stale decision. If this edge is seeded wrong, nothing works.
 
-## Why this schema wins the 30-point criterion
+## Why `BASED_ON` matters for the 30-point criterion
 
-- The answer to "is this still current?" is a **reachability query** over `SUPERSEDES` — impossible from a flat list.
-- The answer to "who believed what and why?" is a **path reconstruction** over four relationship types.
-- A vector DB could return "similar decisions"; it cannot return the supersession tail or the provenance path. The graph is the mechanism, not the storage.
+Without it, provenance is `Decision ← PRODUCED ← Step → READ → Evidence` — two hops through a step. With it, a judge opening the `.rl` file sees `Decision → Evidence` directly, and the `ward trace` query is cleaner. The rubric explicitly names "how easily judges can ... explore with Relate working as described"; a visible one-hop chain earns that.
 
-## Conventions for agents
+## Exceptions made visible
 
-- Use stable, human-readable ids (`d1`, `s2`, `e1`) so judges can type `ward check d1` after cloning.
-- Use `MERGE` on id so re-running the seed is idempotent.
-- Never create a `SUPERSEDES` cycle. The check query bounds traversal at 10 hops as a safety net.
-- Keep `evidence_id` on `Decision` as well as the `READ` edge — it makes the unverifiable check a single property test inside the trace query.
+`dec-3` ("Set timeout to 30s for payment calls") deliberately has **no `BASED_ON` edge** and no `READ` edge from its producing step. `ward trace step-4` therefore returns `verifiable: false` / null evidence — answering ABK's public emphasis on making exceptions visible.
+
+## Seed details
+
+Exact node and relationship lists, including all properties, are in `../ops/04-prototype-handoff.md`.

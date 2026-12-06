@@ -1,4 +1,6 @@
-# System design
+# System design (early draft)
+
+> Superseded by [`../process/06-locked-spec.md`](../process/06-locked-spec.md) and [`02-graph-schema.md`](02-graph-schema.md): the locked schema adds `(:Decision)-[:BASED_ON]->(:Evidence)` and reverses `SUPERSEDES` to newer → older. Kept here for the research trail. No implementation has started.
 
 ## Components
 

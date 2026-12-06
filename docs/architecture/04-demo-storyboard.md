@@ -1,29 +1,39 @@
-# Demo storyboard — 90 seconds
+# Demo storyboard — 90 seconds, real damage
 
-Rule: show it running. No slide-only entries. `demo/demo.py` produces the exact terminal outputs below from the committed `neo_db/ward.rl`; record the screen while running it.
+Canonical design: `../process/06-locked-spec.md`. The demo must show an **actual HTTP failure in an actual terminal**, not a narrated "wrong decision". Stub server contract is in `../ops/04-prototype-handoff.md`.
+
+## Scenario, fully specified
+
+1. `ev-1`: "Client B integration docs, v1.2, fetched 2026-11-01" → `dec-1`: "Use `/api/v1/charge` endpoint — client B has no v2 support".
+2. `ev-2`: "Client B changelog, v2.0, fetched 2026-11-15 — v2 charge endpoint now live, v1 deprecated, returns 410 after 2026-12-01" → superseding `dec-2`.
+3. Session B (post Dec 1, in-fiction) writes a function calling `/api/v1/charge`.
+   - **Baseline run:** execute against the stub → **HTTP 410 Gone** → real stack trace on camera.
+   - **Ward run:** `ward check dec-1` first → STALE, current `dec-2` surfaced with the v2 endpoint and changelog evidence → call `/api/v2/charge` → **200**.
+4. `dec-3` deliberately has no evidence; `ward trace step-4` flags it unverifiable.
 
 ## Shot list
 
-| Time | Shot | On-screen action | Narration (one line) |
+| Time | Shot | On-screen action | Narration |
 |---|---|---|---|
-| 0:00–0:10 | Cold open | Show the repo and `neo_db/ward.rl` in the file tree. Run `relate -d neo_db/ward.rl --read-only --mode table "MATCH (n) RETURN labels(n)[0], count(*)"`. | "This is Ward. One file, no server — the whole memory graph is right here in the repo." |
-| 0:10–0:25 | Seed | `python demo/seed_scenario.py`. Brief view of the graph: two sessions, two decisions, a supersession edge. | "Session A decided to use API v1 because client B only supported v1. A later run superseded that: client B now supports v2." |
-| 0:25–0:40 | **Guard catches** | `python -m ward.cli check d1` → `STALE: use v1 → superseded by d2 'use v2'`. Then the agent harness switches to v2. | "Session B starts cold, is about to use v1 — but Ward walks the SUPERSEDES chain and blocks it. It switches to v2 before writing code." |
-| 0:40–0:55 | **Baseline fails** | `python demo/baseline/baseline.py` → reads `decisions.md`, ships v1 against a v2-only endpoint → visible runtime error. | "Same scenario with a flat decisions file: no chain to walk, no warning. The v1 call goes out and breaks at runtime." |
-| 0:55–1:15 | **Trace** | A decision with no evidence slips through. `python -m ward.cli trace s4` → agent, task, decisions used, evidence read, and `unverifiable_decision_ids`. | "One decision had no evidence. When it broke, Ward traced who believed what and flagged the gap — exceptions visible, not hidden." |
-| 1:15–1:30 | Reproduce | Show the two `.cypher` files in `neo_db/queries/`, then the README's Setup and run section. | "Both queries are in the repo. Clone it, run the seed, and see the graph yourself — no signup, no questions." |
+| 0:00–0:10 | Cold open | Show the repo, the committed `.rl` file, and `MATCH (n) RETURN labels(n)[0], count(*)` against it | "One file, no server — the whole memory graph is in the repo." |
+| 0:10–0:25 | Seed / history | Show `dec-1` backed by `ev-1`, then `dec-2` superseding it with `ev-2` | "Session A picked v1. Two weeks later the client shipped v2 and superseded that decision." |
+| 0:25–0:45 | **Baseline fails** | `python demo/run_baseline.py` — agent consults `decisions.md`, finds the v1 entry, calls `/api/v1/charge`, gets **410 Gone** with a real error/stack trace | "This is how it works today: a flat decisions file, no structural link to the update. It ships the stale call and the endpoint is gone." |
+| 0:45–1:10 | **Ward catches** | `python demo/run_ward.py` — `ward check dec-1` returns STALE/current `dec-2`, agent calls `/api/v2/charge`, gets **200** | "Same session, same starting state. Ward walks the supersession chain first and hands it the current truth before the call is made." |
+| 1:10–1:25 | **Trace the gap** | `python -m ward trace step-4` → `dec-3` with null evidence, `verifiable: false` | "One decision had no evidence. When it broke, Ward traced it back and flagged the gap instead of hiding it." |
+| 1:25–1:30 | Reproduce | Show the two locked Cypher queries and the README Setup section | "Both queries are in the repo. Clone it, run the seed, see the graph — no signup, no questions." |
 
 ## Framing notes
 
-- Mirror Lyon's public structure: **with graph vs. without graph** on the same seeded scenario.
-- Lead with the graph as mechanism, not with "AI-powered" language.
-- The visible damage in shot 4 must be unmistakable — a runtime error, not just "a stale fact".
-- Keep the whole thing ≤ 2 minutes; 90 seconds is the target.
-- If recording is shaky, prefer a clean terminal capture with a voiceover over a live camera take.
+- Mirror Lyon's public **with-graph vs without-graph** structure — this is the rhetorical shape judges have publicly responded to.
+- Lead with the graph as mechanism, not "AI-powered" language.
+- The baseline must feel like a **fair fight**: show `decisions.md` being read, not absent.
+- The damage must be **visceral**: a real 410, a real stack trace, not a red "wrong" label.
+- ≤ 2 minutes total; 90 seconds target.
+- Differentiate in one breath near the top — use the locked line from `research/06-competitive-scan-v2.md`.
 
-## Required artifacts checked in the video
+## Required artifacts visible in the video
 
-- `neo_db/ward.rl` exists and is committed.
-- `ward check` and `ward trace` both run against it.
-- The baseline visibly loses.
-- The README's "Mode: single file / Why this mode" section is visible at the end.
+- Committed `.rl` file; both queries shown.
+- Baseline 410 and Ward 200 in the same terminal session.
+- `ward trace` flagging `dec-3` as unverifiable.
+- README "Mode: single file / Why this mode" section.

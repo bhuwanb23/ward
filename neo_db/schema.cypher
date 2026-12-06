@@ -1,13 +1,15 @@
-// Ward graph schema — conventions enforced by ward/core.py
+// Ward graph schema — LOCKED. Canonical: ../docs/process/06-locked-spec.md
 // Relate is property-graph and schema-optional; these are the documented shapes.
+// This file replaces the earlier draft (which lacked BASED_ON and had the
+// SUPERSEDES direction reversed).
 
 // Nodes
-// (:Agent    {id, name, role})
-// (:Task     {id, title})
-// (:Run      {id, task_id, label, started_at})
-// (:Step     {id, run_id, seq, action, note})
-// (:Evidence {id, kind, content, source, captured_at})
-// (:Decision {id, statement, status, made_at, agent_id, evidence_id})
+// (:Task     {id})                         e.g. integrate-payments
+// (:Run      {id, started})                run-1 | run-2 | run-3
+// (:Step     {id, action, timestamp})      step-1 .. step-4
+// (:Agent    {id, name})                   agent-a | agent-b
+// (:Evidence {id, summary, source})        ev-1 | ev-2
+// (:Decision {id, summary, status})        dec-1 | dec-2 | dec-3
 
 // Relationships
 // (:Task)-[:HAS_RUN]->(:Run)
@@ -15,11 +17,13 @@
 // (:Agent)-[:PERFORMED]->(:Step)
 // (:Step)-[:READ]->(:Evidence)
 // (:Step)-[:PRODUCED]->(:Decision)
-// (:Decision)-[:SUPERSEDES]->(:Decision)   // old -> new
-// (:Step)-[:USED_DECISION]->(:Decision)
+// (:Decision)-[:SUPERSEDES]->(:Decision)   // NEWER -> OLDER
+// (:Decision)-[:BASED_ON]->(:Evidence)     // direct provenance hop
+// (:Step)-[:USED_DECISION]->(:Decision)    // what check guards
 
-// Full description: docs/architecture/02-graph-schema.md
+// The critical demo edge:
+// (step-3)-[:USED_DECISION]->(dec-1)
 
-// Sanity check — run against ward.rl:
+// Sanity queries (against the generated store):
 // MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY label
 // MATCH ()-[r]->() RETURN type(r) AS rel, count(*) AS n ORDER BY rel

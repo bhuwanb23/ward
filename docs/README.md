@@ -1,33 +1,49 @@
 # Ward — documentation index
 
-Everything here is derived from the raw research and decision notes produced during the planning phase, plus the team-lead decisions that closed each stage. The README at the repo root is the judging-facing document; this folder is the evidence trail and the operating manual for the agents building it.
+**Current phase:** Research → Define → Ideate/Decide **complete**. Prototype **not started**. No implementation is authorized yet. The canonical design is [`process/06-locked-spec.md`](process/06-locked-spec.md).
+
+Everything here is derived from the raw research and decision notes produced during planning, plus the team-lead decisions that closed each stage. The root `README.md` is a *draft* of the judging-facing document; this folder is the evidence trail and the operating manual for the agents.
 
 ## Read in this order
 
 | Path | What it is |
 |---|---|
-| [00-executive-summary.md](00-executive-summary.md) | One-page team-lead summary: the locked decision, why, and the next actions |
-| [process/01-empathize.md](process/01-empathize.md) | Research tasks, what we heard, and the pain we chose |
+| [00-executive-summary.md](00-executive-summary.md) | One-page team-lead summary, phase status, next actions |
+| **[process/06-locked-spec.md](process/06-locked-spec.md)** | **Canonical final design — supersedes all earlier drafts** |
+| [research/06-competitive-scan-v2.md](research/06-competitive-scan-v2.md) | Named nearest competitors, differentiation matrix, README pitch line |
+| [process/01-empathize.md](process/01-empathize.md) | Research tasks, what we heard, the pain we chose |
 | [process/02-define.md](process/02-define.md) | POV statement and locked scope |
 | [process/03-ideate.md](process/03-ideate.md) | Concept variants and rubric scoring; why Ward won |
-| [process/04-prototype-plan.md](process/04-prototype-plan.md) | Architecture, schema, two operations, demo shape |
+| [process/04-prototype-plan.md](process/04-prototype-plan.md) | Earlier architecture draft — useful context, superseded by locked spec |
 | [process/05-test-and-ship.md](process/05-test-and-ship.md) | Judge dry-run checklist and submission plan |
 | [process/decision-log.md](process/decision-log.md) | Every idea killed and why — don't relitigate these |
 | [research/01-pain-points.md](research/01-pain-points.md) | Raw pain signals that pointed to silent staleness |
-| [research/02-competition-and-gallery.md](research/02-competition-and-gallery.md) | Saturated ideas and the live gallery scan |
+| [research/02-competition-and-gallery.md](research/02-competition-and-gallery.md) | Earlier gallery scan (superseded for current field by scan v2) |
 | [research/03-judges.md](research/03-judges.md) | What the judges have publicly said they value |
 | [research/04-relate-hands-on.md](research/04-relate-hands-on.md) | Verified install/API notes from actually running Relate |
 | [research/05-rules-and-rubric.md](research/05-rules-and-rubric.md) | Official rules, exact scoring weights, README template |
-| [architecture/01-system-design.md](architecture/01-system-design.md) | Components and data flow |
-| [architecture/02-graph-schema.md](architecture/02-graph-schema.md) | Nodes, edges, properties, constraints |
-| [architecture/03-queries.md](architecture/03-queries.md) | The two Cypher operations, verified against Relate 1.5.0 |
-| [architecture/04-demo-storyboard.md](architecture/04-demo-storyboard.md) | Shot-by-shot 90-second video plan |
-| [ops/01-sprint-plan.md](ops/01-sprint-plan.md) | 5-day compressed schedule (Dec 6–10) |
-| [ops/02-work-breakdown.md](ops/02-work-breakdown.md) | Streams A–K and owners |
-| [ops/03-agent-task-prompts.md](ops/03-agent-task-prompts.md) | Copy-paste task prompts for agents |
+| [architecture/02-graph-schema.md](architecture/02-graph-schema.md) | Locked schema with `BASED_ON` and direction convention |
+| [architecture/03-queries.md](architecture/03-queries.md) | Locked Cypher queries, verbatim |
+| [architecture/04-demo-storyboard.md](architecture/04-demo-storyboard.md) | Real HTTP 410/200 demo shot list |
+| [ops/01-sprint-plan.md](ops/01-sprint-plan.md) | 5-day schedule |
+| [ops/02-work-breakdown.md](ops/02-work-breakdown.md) | Streams and owners |
+| [ops/03-agent-task-prompts.md](ops/03-agent-task-prompts.md) | Earlier copy-paste prompts — superseded by handoff notes |
+| **[ops/04-prototype-handoff.md](ops/04-prototype-handoff.md)** | **Raw build notes for Prototype — not executed** |
+
+## Supersession map (avoid stale docs)
+
+| Earlier document | Superseded by |
+|---|---|
+| `process/04-prototype-plan.md` schema/ids | `process/06-locked-spec.md` |
+| `architecture/02-graph-schema.md` first draft | current `architecture/02-graph-schema.md` + locked spec |
+| `architecture/03-queries.md` first draft | current `architecture/03-queries.md` + locked spec |
+| `research/02-competition-and-gallery.md` | `research/06-competitive-scan-v2.md` |
+| `ops/03-agent-task-prompts.md` | `ops/04-prototype-handoff.md` |
+| Provisional code scaffold (`ward/`, `demo/`, `tests/`, `neo_db/ward.rl`, `pyproject.toml`, `requirements.txt`, `conftest.py`) | Nothing yet — remove/replace at Prototype kickoff |
 
 ## Ground rules
 
-- Scope is locked: exactly two Cypher operations, one seeded scenario, one failing baseline, one persisted single-file store. See `process/02-define.md`.
+- Scope is locked: exactly two operations (`ward check`, `ward trace`), one seeded scenario, one failing baseline, one persisted store.
 - Deadline: **December 11, 2026, 6:00pm PST (9:00pm EST)**. Internal target: submit December 10.
 - Required GitHub topic: `relate`. Recommended: `relate-neo4j-hackathon`.
+- Projects must be started on or after November 11, 2026.

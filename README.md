@@ -1,101 +1,94 @@
 # Ward
 
-A Relate-backed guard for multi-agent coding workflows: it stops an agent from acting on a decision that has been superseded, and when something still breaks it traces exactly what every agent believed and why.
+> **Status: locked design draft.** We are in the research / define / ideate phase; implementation starts at Prototype. The canonical spec is `docs/process/06-locked-spec.md`.
+
+Ward stops an AI coding agent from acting on a decision that has been quietly superseded — and when something still breaks, it traces exactly what every agent believed and why, using Relate's graph to do both with zero server.
+
+**Differentiation:** Memory Dial lets you toggle which memories an agent sees. Memory PR catches memory loss at a git merge. Agent Trail shows who changed what. Ward is the only one where the same graph both stops an agent from acting on stale information and reconstructs why it failed when something still slips through — a guard and a forensic trace, sharing one schema.
 
 ## Use case
 
-Developers running multi-session or multi-agent coding workflows silently diverge on stale shared state. Today nothing checks whether a cached decision is still current before an agent acts on it, and after a failure nobody can reconstruct what each agent knew at the time. The relationships are the mechanism of the problem: a decision *supersedes* another decision, a step *used* a decision, an agent *performed* the step, and an evidence node *supports* (or fails to support) the decision. Those chains — not text similarity — are what answer "is this still true?" and "who believed what, when?"
+When two coding-agent sessions share a project, one can make a decision ("use API v1"), a later session can supersede it ("client now supports v2"), and nothing tells the first agent's continuation that the ground moved. It doesn't error — it quietly diverges and ships wrong code. Ward closes that gap with two commands sharing one graph:
 
-Ward exposes two operations over one graph:
+- `ward check <decision_id>` — an agent calls this **before acting** on a cached decision. It walks the `SUPERSEDES` chain to the current head and surfaces the truth if the decision is stale.
+- `ward trace <step_id>` — a developer calls this **after something breaks**. It walks backward through decisions to the evidence and agent that produced them, and flags unverifiable decisions.
 
-- `ward check <decision_id>` — walks the `SUPERSEDES` chain forward and returns current-or-stale, with the superseding decision. An agent calls this before relying on a cached fact.
-- `ward trace <step_id>` — walks backward through `USED_DECISION → PRODUCED → READ → Evidence/Agent` and reconstructs what was known, by whom, and which decisions were unverifiable. A human calls this after something breaks.
+Both answers are relationship traversals, not lookups. A key-value store or a flat markdown file cannot do either without re-implementing a graph by hand.
 
 ## How it uses Relate
 
-- Mode: **single file** (`neo_db/ward.rl`)
-- Why this mode: judges can clone the repo, open the `.rl` file with the Relate CLI or Python client, and run both queries with zero setup and no server or signup. It makes "persist your graph" literal and inspectable, and it matches Relate's embedded, one-file design. In-memory mode would vanish on process exit; a directory is fine but the single file is the clearest artifact in a video and in a repo.
-- What the graph models: `Agent`, `Task`, `Run`, `Step`, `Evidence`, `Decision` nodes connected by `HAS_RUN`, `HAS_STEP`, `PERFORMED`, `READ`, `PRODUCED`, `SUPERSEDES`, and `USED_DECISION` relationships. Supersession chains and provenance paths are traversed in Cypher; the same store can be queried through the Python library, the CLI, or MCP.
+- Mode: **single file** (`ward.rl` — see open item below)
+- Why this mode: judges can clone the repo, open the `.rl` file with the Relate CLI, Python client, or MCP, and run both queries with zero setup — no signup, no server. It makes "persist your graph" literal and inspectable, and matches Relate's embedded, one-file design. In-memory would vanish on process exit.
+- What the graph models: `Task`, `Run`, `Step`, `Agent`, `Evidence`, `Decision` nodes connected by `HAS_RUN`, `HAS_STEP`, `PERFORMED`, `READ`, `PRODUCED`, `SUPERSEDES`, `BASED_ON`, and `USED_DECISION` relationships.
+- Sessions are **sequential**, never concurrent. Relate allows one writable process per store; "Session A finishes, Session B starts later and inherits stale state" is the honest, realistic bug — not a race condition.
+- MCP wiring is a stretch goal. Embedded Python is the committed baseline; the rules accept CLI, embedded use, WASM, MCP, Bolt or HTTP.
 
-## Setup and run
+## The two locked Cypher operations
 
-Prerequisites: Python 3.9+, Relate 1.5.0 (`pip install relate-db` or the CLI installers below).
-
-```bash
-# Python library (this repo's path)
-python -m pip install -r requirements.txt
-
-# Optional: Relate CLI, for inspecting the store directly
-# macOS / Linux: curl -sSfL https://relatedb.ai/install.sh | bash
-# Windows:       powershell -ExecutionPolicy ByPass -c "irm https://relatedb.ai/install.ps1 | iex"
-
-# Rebuild the persisted store from the deterministic seed scenario
-python demo/seed_scenario.py
-
-# The two operations
-python -m ward.cli check d1
-python -m ward.cli check d2
-python -m ward.cli trace s2
-
-# Full scripted 90-second scenario (seed -> caught stale -> baseline fails -> trace)
-python demo/demo.py
-```
-
-Inspect the graph directly with the CLI:
-
-```bash
-relate -d neo_db/ward.rl --read-only --mode table \
-  "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY label"
-```
-
-## Where the data lives
-
-`neo_db/ward.rl` — a single-file persistent Relate store, committed to this repo. `neo_db/queries/` holds the two Cypher statements as standalone `.cypher` files. `docs/` holds the design-research and build documentation.
-
-## The two Cypher operations
-
-Both are kept verbatim in `neo_db/queries/` and exercised by `tests/`.
-
-**1. Pre-action staleness check** (`neo_db/queries/check_stale.cypher`):
+**`ward check` — pre-action staleness check**
 
 ```cypher
-MATCH (d:Decision {id: $id})
-OPTIONAL MATCH (d)-[:SUPERSEDES*1..10]->(newer:Decision)
-WITH d, [n IN collect(DISTINCT newer) WHERE n IS NOT NULL] AS chain
-RETURN d.id AS checked_id, d.statement AS original, size(chain) AS hops,
-       CASE WHEN size(chain) = 0 THEN [d.id]
-            ELSE [n IN chain WHERE NOT (n)-[:SUPERSEDES]->(:Decision) | n.id] END AS current_ids,
-       CASE WHEN size(chain) = 0 THEN [d.statement]
-            ELSE [n IN chain WHERE NOT (n)-[:SUPERSEDES]->(:Decision) | n.statement] END AS current_statements,
-       size(chain) > 0 AS stale
+MATCH (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(current:Decision)
+WHERE NOT EXISTS { (current)<-[:SUPERSEDES]-(:Decision) }
+RETURN current.id AS current_decision, current.summary AS current_summary,
+       length(shortestPath((d)<-[:SUPERSEDES*]-(current))) AS hops_behind
 ```
 
-**2. Post-hoc provenance trace** (`neo_db/queries/trace_provenance.cypher`):
+Rows returned → STALE with the current decision. No rows → CURRENT. `SUPERSEDES` points newer → older, so the check walks incoming edges.
+
+**`ward trace` — post-hoc provenance reconstruction**
 
 ```cypher
-MATCH (s:Step {id: $id})
-OPTIONAL MATCH (s)-[:USED_DECISION]->(used:Decision)
-OPTIONAL MATCH (s)-[:READ]->(ev:Evidence)
-OPTIONAL MATCH (a:Agent)-[:PERFORMED]->(s)
-OPTIONAL MATCH (r:Run)-[:HAS_STEP]->(s)
-OPTIONAL MATCH (t:Task)-[:HAS_RUN]->(r)
-WITH s, a, r, t,
-     [u IN collect(DISTINCT used) WHERE u IS NOT NULL] AS decisions,
-     [e IN collect(DISTINCT ev) WHERE e IS NOT NULL] AS evidence
-RETURN s.id AS step_id, s.action AS action, a.name AS agent, t.title AS task, r.id AS run_id,
-       [u IN decisions | {id: u.id, statement: u.statement, status: u.status, evidence_id: u.evidence_id}] AS decisions_used,
-       [e IN evidence | {id: e.id, content: e.content, source: e.source}] AS evidence_read,
-       [u IN decisions WHERE u.evidence_id IS NULL | u.id] AS unverifiable_decision_ids
+MATCH (s:Step {id: $step_id})-[:USED_DECISION]->(d:Decision)
+OPTIONAL MATCH (d)<-[:PRODUCED]-(origin_step:Step)-[:READ]->(e:Evidence)
+OPTIONAL MATCH (a:Agent)-[:PERFORMED]->(origin_step)
+OPTIONAL MATCH (d)-[:BASED_ON]->(direct_ev:Evidence)
+RETURN d.id AS decision, d.summary AS what_was_decided,
+       a.name AS decided_by,
+       coalesce(direct_ev.id, e.id) AS evidence_id,
+       coalesce(direct_ev.summary, e.summary) AS evidence_summary
+```
+
+A decision with no evidence returns null `evidence_id` and is reported as **unverifiable** — exceptions made visible.
+
+## Setup and run (planned for Prototype)
+
+```bash
+python -m pip install -r requirements.txt        # relate-db==1.5.0, requests
+python build_store.py                            # generate the committed .rl
+python -m ward check dec-1                       # STALE -> current dec-2
+python -m ward check dec-2                       # CURRENT
+python -m ward trace step-3                      # dec-1, Agent A, ev-1
+python -m ward trace step-4                      # dec-3, unverifiable
+```
+
+Inspect directly:
+
+```bash
+relate --database ward.rl --read-only --mode table \
+  "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n"
 ```
 
 ## Demo
 
-`demo/demo.py` runs the seeded API-v1-vs-v2 scenario end to end. `demo/baseline/decisions.md` is the flat-file baseline that loses on the same scenario. The 90-second storyboard is in `docs/architecture/04-demo-storyboard.md`.
+The demo produces **real damage**: a stub server returns HTTP 410 Gone for `/api/v1/charge` and 200 for `/api/v2/charge`.
+
+1. Session A records `dec-1` ("use `/api/v1/charge`") backed by `ev-1`.
+2. A later run records `ev-2` and `dec-2` ("use `/api/v2/charge`"), which supersedes `dec-1`.
+3. Session B reads the flat `decisions.md`, calls `/api/v1/charge`, and gets a real **410** with a stack trace.
+4. Same session, same starting state, but calls `ward check dec-1` first → STALE → calls `/api/v2/charge` → **200**.
+5. `ward trace step-4` flags `dec-3` as unverifiable.
+
+Shot-by-shot: `docs/architecture/04-demo-storyboard.md`.
+
+## Where the data lives
+
+The committed single-file store will be `ward.rl` at the repo root, with schema and Cypher spec files in `neo_db/`. **Open item:** the earlier "Neo DB subfolder" requirement points to `neo_db/ward.rl`; the locked build spec says root `ward.rl`. Recommendation: store at root for discoverability, keep `neo_db/` as the schema/query documentation home. Confirm at Prototype kickoff.
 
 ## Prompts used with Relate
 
-The agent-setup prompt and the `AGENTS.md` block recommended by the Relate docs are in `docs/ops/03-agent-task-prompts.md`. The skill is installed with `relate skill install --agent opencode` (or the agent's name). MCP read-only access: `relate serve --mcp stdio --database ./neo_db/ward.rl --read-only`.
+To be added at Prototype as `prompts/prompts_used.md`. Draft setup prompt is in `docs/ops/03-agent-task-prompts.md` and the `AGENTS.md` block at the repo root.
 
 ## Documentation
 
-Start at `docs/README.md`. The full design process — Empathize, Define, Ideate, Prototype, Test, Ship — and the research behind the decisions are in `docs/process/` and `docs/research/`.
+Full trail: `docs/README.md`. Start with `docs/process/06-locked-spec.md` and `docs/research/06-competitive-scan-v2.md`.

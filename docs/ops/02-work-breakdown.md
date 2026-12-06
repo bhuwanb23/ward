@@ -1,4 +1,6 @@
-# Work breakdown — streams A–K
+# Work breakdown — streams A–K (early draft)
+
+> **Superseded at Prototype by [04-prototype-handoff.md](04-prototype-handoff.md)**, which carries the locked ids, exact seed data, and final agent assignments. Kept for the research trail only. No implementation has started.
 
 Parallelize across agents. Streams A and B are independent and start first. The scope fence is in `../process/02-define.md` — reject any stream that wants a third command.
 

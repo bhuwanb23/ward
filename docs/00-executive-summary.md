@@ -1,45 +1,52 @@
 # Ward — executive summary (team lead)
 
-**Date:** December 6, 2026. **Deadline:** December 11, 6:00pm PST. **Internal target:** submit December 10.
+**Date:** December 6, 2026. **Phase:** Research / Define / Ideate–Decide **complete. Prototype not started.** **Deadline:** December 11, 6:00pm PST. **Internal target:** submit December 10.
+
+> **No code is being written in this phase.** Everything currently in the folder tree is documentation. An earlier provisional code scaffold exists and is explicitly superseded by the locked spec — see the warning in `ops/04-prototype-handoff.md`.
 
 ## The locked decision
 
-Build **Ward**: a Relate-backed guard for multi-agent coding workflows. It does two things over one persisted graph:
+Build **Ward**: a Relate-backed guard for multi-agent and multi-session coding workflows. Two operations over one persisted graph:
 
-1. `ward check <decision_id>` — before an agent acts on a cached decision, walk the `SUPERSEDES` chain forward and tell it whether the decision is still current, with the superseding decision if not.
-2. `ward trace <step_id>` — after something breaks, walk backward through `USED_DECISION → PRODUCED → READ → Evidence/Agent` and reconstruct what was known, by whom, and which decisions had no evidence.
+1. `ward check <decision_id>` — an agent calls this **before acting** on a cached decision. It walks the `SUPERSEDES` chain to the current head and surfaces the truth if the decision is stale.
+2. `ward trace <step_id>` — a developer calls this **after something breaks**. It walks backward through decisions to the evidence and agent that produced them, and flags decisions with no evidence as unverifiable.
 
-Single-file persistent store: `neo_db/ward.rl`, committed. Demo: a deterministic API-v1-vs-v2 handoff scenario in which the guard catches a stale decision and a flat `decisions.md` baseline does not.
+The canonical design, including verbatim Cypher, exact seed ids, and the demo scenario, is **`process/06-locked-spec.md`**. Everything else is subordinate to it.
 
 ## Why this idea survived
 
-- **The rubric is 55/100 about the graph and reproducibility** (30 Relate + 25 functionality) plus 15 docs. A narrow tool with a real multi-hop query beats a broad clever app.
-- **Past winners prove the pattern**: ConspiracyGraph, RegulatoryRisk GraphAgent, and Korca Triage won because relationships *were* the mechanism (propagation, contagion, routing) — not because they stored data for an LLM.
-- **The judges' own words point here**: "does the graph drive the intelligence, or is it just storing data?"; "make exceptions visible"; the with-graph-vs-without-graph comparison structure.
-- **The saturated ideas were killed by research**: generic agent memory (Loom, Synapse, Cairn, CodeMeridian, Blitzy, Neo4j's own "Agent memory" page), dependency risk (Neo4j's own launch demo), and incident blast radius (AFTERMATH already in the gallery). Ward's supersession-chain pre-action guard is not in the gallery.
-- **Single-file mode is a free reproducibility win**: clone, run, inspect — no account, no server.
+- **The rubric is 55/100 about the graph and reproducibility** (30 Relate + 25 functionality) plus 15 docs. Both Ward operations are pure relationship traversals — not lookups, not "store it in a graph because the sponsor asked".
+- **Past winners prove the pattern**: ConspiracyGraph, RegulatoryRisk GraphAgent, Korca Triage — relationships were the mechanism of the problem.
+- **Named nearest competitors were checked and answered**: Memory Dial (toggle), Memory PR (merge guard), Agent Trail (provenance only), Contract Drift (code-level drift). None does guard **and** forensic trace on one schema. See `research/06-competitive-scan-v2.md`.
+- **Saturated ideas were killed**: generic agent memory (Loom, Synapse, Cairn, Blitzy, Neo4j's own "Agent memory" page), dependency risk (the sponsor's own demo), incident blast radius (AFTERMATH already submitted).
+- **Single-file `.rl` store** is a free reproducibility win: clone → run → inspect, no server or signup.
 
-## Scope fence (do not cross)
+## The differentiation line for the README
 
-- Exactly two Cypher operations. No third command.
-- One seeded scenario. One baseline. One store.
-- Hybrid delivery: real Relate/MCP wiring underneath, deterministic scripted inputs for the recording.
-- Fallback if MCP eats time: a scripted harness simulating two agent processes. Same graph, same queries — only "Functionality" polish drops.
+> Memory Dial lets you toggle which memories an agent sees. Memory PR catches memory loss at a git merge. Agent Trail shows who changed what. Ward is the only one where the same graph both stops an agent from acting on stale information and reconstructs why it failed when something still slips through — a guard and a forensic trace, sharing one schema.
 
-## Verified technical footing
+## Locked adjustments from the latest research
 
-`relate-db` 1.5.0 installed and tested in this environment. `import relate`, `relate.connect(":memory:")`, `db.execute(cypher, params)` returning row dicts. Both production queries were executed successfully against a seeded graph before any code was written — see `research/04-relate-hands-on.md`.
+- **`(:Decision)-[:BASED_ON]->(:Evidence)` added** — closes the provenance loop in one hop; judges can see the chain when they open the `.rl` file.
+- **`SUPERSEDES` direction:** newer → older (`dec-2 → dec-1`). `ward check` walks incoming edges. This reverses the earlier provisional scaffold.
+- **Demo shows real damage:** stub server returns **HTTP 410 Gone** for `/api/v1/charge` and **200** for `/api/v2/charge`. Real stack trace on camera, not a narrated wrong decision.
+- **Single-writer framing:** sessions are sequential, not concurrent — an honest design choice ("Session A finishes, Session B starts later and inherits stale state"), not a workaround.
+- **MCP is a stretch goal; embedded Python is the committed baseline.** Build order: schema → queries → scripted demo → MCP only if solid.
 
-## Immediate next actions
+## Rubric projection
+
+Creativity 7–8/10 · Relate 25–28/30 · Functionality 20–23/25 · Usefulness 16–18/20 · Docs 12–14/15 → **80–91/100**, competitive for top 3.
+
+## Next actions (when the user calls Prototype)
 
 | # | Action | Owner |
 |---|---|---|
-| 1 | Confirm repo is public and add topics `relate` + `relate-neo4j-hackathon` | You |
-| 2 | Start Streams A (schema/core) and B (seed scenario) in parallel — prompts in `ops/03-agent-task-prompts.md` | Agents 1, 2 |
-| 3 | Record the 90-second demo from `demo/demo.py` once Streams A+B land | You |
-| 4 | Paste the exact Devpost README template answers into root `README.md` (already drafted) | You / Agent 4 |
-| 5 | Fresh-clone QA on Dec 10, submit early | You |
+| 1 | Resolve the open path question: root `ward.rl` vs `neo_db/ward.rl` | Team lead + user |
+| 2 | Remove or replace the superseded provisional scaffold | Agents at kickoff |
+| 3 | Assign Agents 1–3 from `ops/04-prototype-handoff.md` in parallel | Team lead |
+| 4 | Record the 90-second video from `architecture/04-demo-storyboard.md` | You |
+| 5 | Fresh-clone QA, topic tags, submit Dec 10 | You |
 
-## What is already done
+## What is done in this phase
 
-The repo is scaffolded: root README matching the required template, `AGENTS.md` with Relate defaults, `neo_db/` with the schema and both verified queries, a working Python package (`ward/`), the seed scenario, the baseline, tests, and this full documentation set. Agents can start implementing against concrete interfaces today.
+Full documentation set: locked spec, competitive scan v2, design-process trail, research findings, rubric/rules, architecture docs updated to the locked schema and queries, sprint/work notes, and a complete Prototype handoff with exact ids, relationships, stub-server contract, and agent assignments. Root `README.md` is a draft matching the required Devpost template.

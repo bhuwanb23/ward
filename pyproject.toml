@@ -1,3 +1,7 @@
+# Drafted for Prototype — not used in this phase (research/define/ideate only).
+# Entry points and package paths below describe the locked plan, not existing code.
+# Canonical design: docs/process/06-locked-spec.md
+
 [project]
 name = "ward"
 version = "0.1.0"

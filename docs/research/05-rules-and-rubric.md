@@ -9,6 +9,7 @@ Source: the official Devpost challenge page, fetched December 6, 2026.
 - Deadline: **December 11, 2026, 6:00pm PST / 9:00pm EST**
 - Participants: **1,433** at time of research
 - Format: hack as an individual; teammates allowed, but prizes are per winning entry, not per member. Neo4j employees may participate but are not eligible for the three prizes.
+- **New projects only — must be started on or after November 11, 2026.**
 - Prizes: 1st Mac Studio (M5 Max, 64GB/1TB, $3,799); 2nd Mac mini (M6, 32GB/512GB, $1,499); 3rd Mac mini (M6, 16GB/256GB, $899).
 
 ## Judging criteria (official weights)
@@ -61,3 +62,9 @@ Path to the persistent store in this repo.
 ```
 
 The root `README.md` in this repo follows this template exactly, then adds supporting sections. The mandatory question — **"how are you using Relate, and why?"** — is answered directly with: single file, zero-setup inspectability, and a graph of decisions/supersession/provenance.
+
+## Accepted Relate surfaces (from the rules text)
+
+> CLI, embedded use, WebAssembly, MCP, Bolt or HTTP
+
+**Embedded Python use alone satisfies "meaningful use of Relate"** — this is why MCP is a stretch goal rather than a blocker. See `../process/06-locked-spec.md`.
