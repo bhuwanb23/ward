@@ -11,7 +11,7 @@ Build **Ward**: a Relate-backed guard for multi-agent and multi-session coding w
 1. `ward check <decision_id>` — an agent calls this **before acting** on a cached decision. It walks the `SUPERSEDES` chain to the current head and surfaces the truth if the decision is stale.
 2. `ward trace <step_id>` — a developer calls this **after something breaks**. It walks backward through decisions to the evidence and agent that produced them, and flags decisions with no evidence as unverifiable.
 
-The canonical design, including verbatim Cypher, exact seed ids, and the demo scenario, is **`process/06-locked-spec.md`**. Everything else is subordinate to it.
+The narrative source of truth is **`process/07-final-idea-document.md`** — agents build from it, not earlier versions. The technical spec is `process/06-locked-spec.md`, and verified API assumptions are in `research/07-api-assumption-checks.md`.
 
 ## Why this idea survived
 
@@ -32,6 +32,15 @@ The canonical design, including verbatim Cypher, exact seed ids, and the demo sc
 - **Demo shows real damage:** stub server returns **HTTP 410 Gone** for `/api/v1/charge` and **200** for `/api/v2/charge`. Real stack trace on camera, not a narrated wrong decision.
 - **Single-writer framing:** sessions are sequential, not concurrent — an honest design choice ("Session A finishes, Session B starts later and inherits stale state"), not a workaround.
 - **MCP is a stretch goal; embedded Python is the committed baseline.** Build order: schema → queries → scripted demo → MCP only if solid.
+
+## Final locks added after verification
+
+- `read_only=True` **confirmed** — use as written.
+- Constraints must use the **named** GQL form (`CREATE CONSTRAINT ward_decision_id IF NOT EXISTS ...`); best-effort, drop all on error.
+- `ward check` uses the **named-path query** (`MATCH path ... WHERE NOT (pattern) ... length(path)`) with no conditional fallback; `NOT EXISTS {}` + `shortestPath()` had an untested composition.
+- Existence check added: missing id → `NOT_FOUND`, never CURRENT. Three states: STALE / CURRENT / NOT_FOUND.
+- Tone discipline: mechanism-focused, never "solves multi-agent coordination".
+- Stretch tiers: **tier 1** `ward viz` HTML graph (Days 2–3 if slack, adds `neo4j-viz`); **tier 2** MCP wiring (Day 4 only). Core remains exactly two operations.
 
 ## Rubric projection
 

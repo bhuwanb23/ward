@@ -1,4 +1,7 @@
 # Drafted for Prototype — not used in this phase.
-# Locked dependency set (docs/process/06-locked-spec.md): exactly these two.
+# Core dependencies (locked): relate-db==1.5.0 and requests.
+# Stretch tier 1 only (ward viz, Days 2-3 if slack): add neo4j-viz.
+# Source of truth: docs/process/07-final-idea-document.md
 relate-db==1.5.0
 requests
+# neo4j-viz   # uncomment only if stretch tier 1 ships

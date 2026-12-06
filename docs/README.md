@@ -1,6 +1,6 @@
 # Ward — documentation index
 
-**Current phase:** Research → Define → Ideate/Decide **complete**. Prototype **not started**. No implementation is authorized yet. The canonical design is [`process/06-locked-spec.md`](process/06-locked-spec.md).
+**Current phase:** Research → Define → Ideate/Decide **complete**. Prototype **not started**. No implementation is authorized yet. The **narrative source of truth** is [`process/07-final-idea-document.md`](process/07-final-idea-document.md); the technical spec is [`process/06-locked-spec.md`](process/06-locked-spec.md); verified API assumptions are in [`research/07-api-assumption-checks.md`](research/07-api-assumption-checks.md).
 
 Everything here is derived from the raw research and decision notes produced during planning, plus the team-lead decisions that closed each stage. The root `README.md` is a *draft* of the judging-facing document; this folder is the evidence trail and the operating manual for the agents.
 
@@ -9,7 +9,9 @@ Everything here is derived from the raw research and decision notes produced dur
 | Path | What it is |
 |---|---|
 | [00-executive-summary.md](00-executive-summary.md) | One-page team-lead summary, phase status, next actions |
-| **[process/06-locked-spec.md](process/06-locked-spec.md)** | **Canonical final design — supersedes all earlier drafts** |
+| **[process/07-final-idea-document.md](process/07-final-idea-document.md)** | **Canonical final idea — agents build from this, not earlier versions** |
+| [process/06-locked-spec.md](process/06-locked-spec.md) | Technical spec: locked queries, constraints, API decisions, stretch tiers |
+| [research/07-api-assumption-checks.md](research/07-api-assumption-checks.md) | Three verified assumptions; final check query and NOT_FOUND fix |
 | [research/06-competitive-scan-v2.md](research/06-competitive-scan-v2.md) | Named nearest competitors, differentiation matrix, README pitch line |
 | [process/01-empathize.md](process/01-empathize.md) | Research tasks, what we heard, the pain we chose |
 | [process/02-define.md](process/02-define.md) | POV statement and locked scope |

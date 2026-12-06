@@ -1,6 +1,6 @@
-# Locked specification — single source of truth
+# Locked specification — technical source of truth
 
-**Status:** Ideate → Decide is CLOSED. This document is the canonical design. Everything in `../research/`, the earlier process notes, and the provisional scaffold is subordinate to this file. Implementation begins only at Prototype.
+**Status:** Ideate → Decide is CLOSED. This document is the canonical *technical* spec. The canonical *narrative* source of truth is [`07-final-idea-document.md`](07-final-idea-document.md) — agents build from that document. API verification results are in [`../research/07-api-assumption-checks.md`](../research/07-api-assumption-checks.md). Earlier process notes and the provisional scaffold are subordinate. Implementation begins only at Prototype; no code is written in this phase.
 
 ---
 
@@ -34,18 +34,29 @@ This is defensible structurally, not just narratively: none of the four named co
 
 **Why `BASED_ON` was added:** it closes the provenance loop directly, so `ward trace` walks a single visible hop-chain `Decision → Evidence` instead of detouring through `Decision ← PRODUCED ← Step → READ → Evidence`. Cleaner Cypher, and the graph reads as an obvious chain when a judge opens the `.rl` file — "ease of judges exploring it" is explicitly in the rubric.
 
-## 5. Locked queries — verbatim, accepted with no changes
+## 5. Locked queries — final
 
-### `ward check` (staleness check)
+### `ward check` (staleness check) — named-path version, no conditional fallback
 
 ```cypher
-MATCH (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(current:Decision)
-WHERE NOT EXISTS { (current)<-[:SUPERSEDES]-(:Decision) }
-RETURN current.id AS current_decision, current.summary AS current_summary,
-       length(shortestPath((d)<-[:SUPERSEDES*]-(current))) AS hops_behind
+MATCH path = (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(current:Decision)
+WHERE NOT (current)<-[:SUPERSEDES]-(:Decision)
+RETURN current.id AS current_decision,
+       current.summary AS current_summary,
+       length(path) AS hops_behind
 ```
 
-If this returns rows, the queried decision is **stale** and the current head is returned. If it returns nothing, the decision is **current**.
+The earlier `NOT EXISTS {}` + `shortestPath()` composition was individually supported but never tested together. The named-path form is semantically identical for a linear chain and removes the last "if X fails, do Y" branch. See `../research/07-api-assumption-checks.md`.
+
+**Existence check runs FIRST** so a missing id never masquerades as CURRENT:
+
+```cypher
+MATCH (d:Decision {id: $decision_id})
+RETURN d.id AS id
+LIMIT 1
+```
+
+Three output states: `STALE`, `CURRENT`, `NOT_FOUND`. CLI: STALE → `STALE dec-1 -> dec-2 (hops_behind=1)`; CURRENT → `CURRENT dec-2`; NOT_FOUND → single-line error to stderr, exit code 2 recommended.
 
 ### `ward trace` (provenance reconstruction)
 
@@ -64,8 +75,9 @@ RETURN d.id AS decision, d.summary AS what_was_decided,
 
 `ward_check(conn, decision_id) -> dict`:
 
-- STALE → `{status: "STALE", queried_decision, current_decision, current_summary, hops_behind}`
-- CURRENT → `{status: "CURRENT", queried_decision}`
+- NOT_FOUND → `{status: "NOT_FOUND", decision_id, message}` (existence check returns nothing)
+- STALE → `{status: "STALE", decision_id, current_decision, current_summary, hops_behind}`
+- CURRENT → `{status: "CURRENT", decision_id}` (exists, but no incoming `SUPERSEDES`)
 
 `ward_trace(conn, step_id) -> list[dict]`, each item:
 `{decision, what_was_decided, decided_by, evidence_id, evidence_summary, verifiable: evidence_id is not None}`
@@ -75,15 +87,17 @@ RETURN d.id AS decision, d.summary AS what_was_decided,
 | Decision | Call |
 |---|---|
 | Single-writer constraint | Relate allows one writable process per store. Sessions are **sequential**, never concurrent. Frame honestly as a design choice: "Session A finishes, Session B starts later and inherits stale state" — the realistic bug, not a race condition. Say this explicitly in the README. |
-| MCP wiring | **Stretch goal.** Embedded Python is the committed baseline. Rules accept CLI, embedded use, WASM, MCP, Bolt or HTTP — embedded use alone satisfies "meaningful use of Relate". Do not let an agent burn Days 1–5 on MCP plumbing. |
-| Build order | schema → queries → scripted two-session demo → MCP wiring only after that is solid. |
+| MCP wiring | **Stretch tier 2 — Day 4 only**, after stretch tier 1 is resolved (shipped or cut). Embedded Python is the committed baseline. Rules accept CLI, embedded use, WASM, MCP, Bolt or HTTP — embedded use alone satisfies "meaningful use of Relate". |
+| Build order | schema → queries → scripted two-session demo → stretch tier 1 (viz) → stretch tier 2 (MCP). |
 | Version / install | `pip install relate-db==1.5.0` |
-| API surface | DB-API 2.0–flavoured: `relate.connect(path)`, `execute`, `executemany`, cursors, `commit`/`rollback`, context manager. Single-file store: `relate.connect("ward.rl")`. `Node`/relationship `element_id` equals Cypher `elementId()`. |
-| Dependencies | Core: `relate-db==1.5.0` and `requests` only. Nothing else. |
+| API surface | DB-API 2.0–flavoured: `relate.connect(path, read_only=True)`, `execute`, `executemany`, cursors, `commit`/`rollback`, context manager. Single-file store: `relate.connect("ward.rl")`. `Node`/relationship `element_id` equals Cypher `elementId()`. |
+| `read_only=True` | ✅ **Confirmed** in the PyPI docs and across language bindings: "Load once, refuse writes and checkpoints". Use as written. |
+| Constraints | Use **Neo4j 5+ / GQL named form**: `CREATE CONSTRAINT ward_decision_id IF NOT EXISTS FOR (d:Decision) REQUIRE d.id IS UNIQUE`. Name each constraint. If any errors, drop all constraint lines — deterministic ids already guarantee uniqueness. |
+| Dependencies | Core: `relate-db==1.5.0` and `requests`. Stretch adds `neo4j-viz` only if tier 1 ships. |
 | Determinism | IDs are fixed strings (`dec-1`, `ev-1`, `step-3`). No `uuid4()` anywhere — the `.rl` must be reproducible. |
 | License | MIT. |
 
-**To verify at build time (not yet):** whether `relate.connect(path, read_only=True)` is a supported keyword in 1.5.0. If not, open normally but perform no writes in the read commands and document that choice.
+No remaining verification branches: all three API assumptions were resolved before Prototype. See `../research/07-api-assumption-checks.md`.
 
 ## 7. Locked demo scenario — real damage, not narration
 
@@ -113,3 +127,47 @@ RETURN d.id AS decision, d.summary AS what_was_decided,
 - Demo video 1–2 minutes, showing it actually running.
 - Prompts used with Relate included (`prompts/prompts_used.md`).
 - Submit by **December 11, 6:00pm PST**; internal target December 10.
+
+## 10. Tone and honesty discipline
+
+The demo is a **seeded demonstration of a mechanism**, not a claim that Ward solves multi-agent coordination broadly. README and Devpost language must stay mechanism-focused:
+
+- ✅ "Ward demonstrates a staleness guard and forensic trace on a seeded scenario"
+- ✅ "The same Cypher operations generalize to longer supersession chains"
+- ❌ "Ward solves the multi-agent coordination problem"
+- ❌ "Ward prevents all stale decisions in production"
+
+Modest language about scope, confident language about mechanism. This is a credibility signal — judges (especially ABK) reward verified claims over aspirational ones.
+
+## 11. Stretch tiers — strict ordering
+
+- **Core (non-negotiable):** `ward check` + `ward trace` only.
+- **Stretch tier 1 — interactive HTML graph visualization, Days 2–3 only if slack exists:** `from relate.viz import to_visualization_graph` wrapping `neo4j-viz`; query `Decision` nodes + `SUPERSEDES` edges; stale red, current green; `VG.render()` → `ward_graph.html` that a judge can double-click; optional third command `python -m ward viz` clearly labeled non-core. Add `neo4j-viz` to requirements. Ships only after check/trace are working and tested; cut if it threatens the Day 3 README/prompts deadline; never appears in the video unless shots 1–6 are already clean.
+- **Stretch tier 2 — MCP skill wiring, Day 4 only:** only after tier 1 is resolved (shipped or cut).
+
+## 12. Updated repo structure
+
+```
+ward/
+├── README.md
+├── LICENSE (MIT)
+├── requirements.txt          # relate-db==1.5.0, requests, (neo4j-viz if tier 1 ships)
+├── ward.rl                   # committed single-file store
+├── decisions.md              # flat baseline — deliberately stale
+├── build_store.py
+├── ward/
+│   ├── __init__.py
+│   ├── __main__.py
+│   ├── schema.py             # named constraints, best-effort
+│   ├── seed.py
+│   ├── check.py              # existence check + named-path staleness query
+│   ├── trace.py
+│   ├── cli.py
+│   └── visualize.py          # stretch tier 1 only
+├── stub/{__init__.py,server.py}
+├── demo/{run_baseline.py,run_ward.py,video_script.md}
+├── prompts/prompts_used.md
+└── pyproject.toml
+```
+
+Open item unchanged: root `ward.rl` vs `neo_db/ward.rl` (decision log #24).

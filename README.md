@@ -1,10 +1,14 @@
 # Ward
 
-> **Status: locked design draft.** We are in the research / define / ideate phase; implementation starts at Prototype. The canonical spec is `docs/process/06-locked-spec.md`.
+> **Status: locked design draft.** We are in the research / define / ideate phase; implementation starts at Prototype. The source of truth for what Ward is and why is `docs/process/07-final-idea-document.md`; technical spec in `docs/process/06-locked-spec.md`.
 
 Ward stops an AI coding agent from acting on a decision that has been quietly superseded — and when something still breaks, it traces exactly what every agent believed and why, using Relate's graph to do both with zero server.
 
-**Differentiation:** Memory Dial lets you toggle which memories an agent sees. Memory PR catches memory loss at a git merge. Agent Trail shows who changed what. Ward is the only one where the same graph both stops an agent from acting on stale information and reconstructs why it failed when something still slips through — a guard and a forensic trace, sharing one schema.
+## Why not just an agent-memory tool?
+
+> Memory Dial lets you toggle which memories an agent sees. Memory PR catches memory loss at a git merge. Agent Trail shows who changed what. Ward is the only one where the same graph both stops an agent from acting on stale information and reconstructs why it failed when something still slips through — a guard and a forensic trace, sharing one schema.
+
+This paragraph also goes in the Devpost description and is cited verbatim in judge Q&A. If a judge reads one paragraph, this is the one.
 
 ## Use case
 
@@ -21,20 +25,29 @@ Both answers are relationship traversals, not lookups. A key-value store or a fl
 - Why this mode: judges can clone the repo, open the `.rl` file with the Relate CLI, Python client, or MCP, and run both queries with zero setup — no signup, no server. It makes "persist your graph" literal and inspectable, and matches Relate's embedded, one-file design. In-memory would vanish on process exit.
 - What the graph models: `Task`, `Run`, `Step`, `Agent`, `Evidence`, `Decision` nodes connected by `HAS_RUN`, `HAS_STEP`, `PERFORMED`, `READ`, `PRODUCED`, `SUPERSEDES`, `BASED_ON`, and `USED_DECISION` relationships.
 - Sessions are **sequential**, never concurrent. Relate allows one writable process per store; "Session A finishes, Session B starts later and inherits stale state" is the honest, realistic bug — not a race condition.
-- MCP wiring is a stretch goal. Embedded Python is the committed baseline; the rules accept CLI, embedded use, WASM, MCP, Bolt or HTTP.
+- Scope: core is exactly `ward check` + `ward trace`. Stretch tier 1 is an optional interactive HTML graph (`ward viz`, Days 2–3 only if check/trace are tested and the docs deadline is safe); stretch tier 2 is MCP wiring, Day 4 only. Embedded Python is the committed baseline; the rules accept CLI, embedded use, WASM, MCP, Bolt or HTTP.
 
 ## The two locked Cypher operations
 
-**`ward check` — pre-action staleness check**
+**`ward check` — pre-action staleness guard.** An existence check runs first so a missing id never reads as CURRENT:
 
 ```cypher
-MATCH (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(current:Decision)
-WHERE NOT EXISTS { (current)<-[:SUPERSEDES]-(:Decision) }
-RETURN current.id AS current_decision, current.summary AS current_summary,
-       length(shortestPath((d)<-[:SUPERSEDES*]-(current))) AS hops_behind
+MATCH (d:Decision {id: $decision_id})
+RETURN d.id AS id
+LIMIT 1
 ```
 
-Rows returned → STALE with the current decision. No rows → CURRENT. `SUPERSEDES` points newer → older, so the check walks incoming edges.
+Then the locked staleness query (named-path version — no conditional fallback):
+
+```cypher
+MATCH path = (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(current:Decision)
+WHERE NOT (current)<-[:SUPERSEDES]-(:Decision)
+RETURN current.id AS current_decision,
+       current.summary AS current_summary,
+       length(path) AS hops_behind
+```
+
+Three states: **STALE** (row returned — current decision surfaced, action blocked), **CURRENT** (exists, no incoming supersession), **NOT_FOUND** (existence check found nothing). `SUPERSEDES` points newer → older, so the check walks incoming edges.
 
 **`ward trace` — post-hoc provenance reconstruction**
 
@@ -54,10 +67,11 @@ A decision with no evidence returns null `evidence_id` and is reported as **unve
 ## Setup and run (planned for Prototype)
 
 ```bash
-python -m pip install -r requirements.txt        # relate-db==1.5.0, requests
+python -m pip install -r requirements.txt        # relate-db==1.5.0, requests (+ neo4j-viz if viz ships)
 python build_store.py                            # generate the committed .rl
-python -m ward check dec-1                       # STALE -> current dec-2
-python -m ward check dec-2                       # CURRENT
+python -m ward check dec-1                       # STALE dec-1 -> dec-2 (hops_behind=1)
+python -m ward check dec-2                       # CURRENT dec-2
+python -m ward check dec-999                     # NOT_FOUND (stderr, exit 2)
 python -m ward trace step-3                      # dec-1, Agent A, ev-1
 python -m ward trace step-4                      # dec-3, unverifiable
 ```
@@ -89,6 +103,10 @@ The committed single-file store will be `ward.rl` at the repo root, with schema 
 
 To be added at Prototype as `prompts/prompts_used.md`. Draft setup prompt is in `docs/ops/03-agent-task-prompts.md` and the `AGENTS.md` block at the repo root.
 
+## Honest scope
+
+Ward demonstrates a staleness guard and forensic trace on a seeded scenario; the same Cypher operations generalize to longer supersession chains. It does not claim to solve multi-agent coordination broadly or prevent every stale decision in production. Modest about scope, confident about mechanism.
+
 ## Documentation
 
-Full trail: `docs/README.md`. Start with `docs/process/06-locked-spec.md` and `docs/research/06-competitive-scan-v2.md`.
+Full trail: `docs/README.md`. Start with `docs/process/07-final-idea-document.md` (source of truth), `docs/process/06-locked-spec.md` (technical spec), `docs/research/06-competitive-scan-v2.md` (competition), and `docs/research/07-api-assumption-checks.md` (verified assumptions).

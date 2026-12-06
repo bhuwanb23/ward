@@ -25,7 +25,7 @@ Do not relitigate these. Each entry records the decision, the owner, and the rea
 |---|---|---|---|
 | 13 | Keep the name **Ward** | ✅ Locked | Short, memorable, non-generic, no "memory" in it; double meaning (guard / thing kept in care) is subtle. No more naming cycles |
 | 14 | Add `(:Decision)-[:BASED_ON]->(:Evidence)` | ✅ Accepted | Closes the provenance loop in one visible hop; cleaner Cypher and a chain a judge can see when opening the `.rl` file — "ease of judges exploring" is explicitly in the rubric |
-| 15 | Lock the two queries verbatim as supplied | ✅ Accepted | `check` walks `SUPERSEDES*1..` to the head with `NOT EXISTS {}`; `trace` walks `USED_DECISION → PRODUCED/BASED_ON → Agent`. No changes |
+| 15 | Lock the two queries verbatim as supplied | ⚠️ Superseded by #28 | `trace` unchanged; the original `check` composition (`NOT EXISTS {}` + `shortestPath()`) was later replaced by the named-path query for verifiability |
 | 16 | `SUPERSEDES` direction = newer → older | ✅ Locked | `(dec-2)-[:SUPERSEDES]->(dec-1)`; `ward check` walks incoming edges. Reverses the earlier provisional scaffold — this direction is authoritative |
 | 17 | Single writer, sequential sessions | ✅ Locked | Relate allows one writable process per store. Sequential sessions are the honest, realistic framing, not a race-condition demo |
 | 18 | Stub server with real HTTP 410 / 200 | ✅ Locked | "Visible damage" must be an actual error in an actual terminal. `/api/v1/charge` → 410 Gone, `/api/v2/charge` → 200 |
@@ -36,6 +36,15 @@ Do not relitigate these. Each entry records the decision, the owner, and the rea
 | 23 | MIT license | ✅ Locked | — |
 | 24 | Root `ward.rl` vs `neo_db/ward.rl` | ⚠️ Open | Latest spec says root `ward.rl`; earlier "Neo DB subfolder" requirement says `neo_db/`. Recommend root for discoverability, `neo_db/` for schema/query docs. Confirm at Prototype kickoff — do not decide silently |
 | 25 | No implementation in this phase | ✅ Locked | User directive: we are drafting raw details in research/define/ideate. The earlier provisional scaffold is marked superseded, not extended |
+| 26 | `relate.connect(path, read_only=True)` | ✅ Confirmed | Documented in PyPI docs and across language bindings: "Load once, refuse writes and checkpoints". Use as written in CLI and `run_ward.py` |
+| 27 | Constraint syntax: name before `IF NOT EXISTS` | ✅ Locked | Relate uses Neo4j 5+/GQL form: `CREATE CONSTRAINT ward_decision_id IF NOT EXISTS FOR (d:Decision) REQUIRE d.id IS UNIQUE`. Best-effort try/except; drop all constraints on error — deterministic ids already guarantee uniqueness |
+| 28 | `ward check` = named-path query, no conditional | ✅ Locked | `MATCH path ... WHERE NOT (pattern) ... length(path)`. `NOT EXISTS {}` + `shortestPath()` work individually but their composition was untested; fallback is identical for a linear chain and removes the last branch point. Curiosity test allowed, non-gating |
+| 29 | `NOT_FOUND` state added | ✅ Locked | Existence check runs first; a missing id must never silently return CURRENT — judges will type wrong ids within 30 seconds |
+| 30 | Tone: mechanism-focused, not aspirational | ✅ Locked | "Demonstrates a guard and trace on a seeded scenario" ✅; "solves multi-agent coordination" ❌. Verified claims over aspirational ones — credibility signal |
+| 31 | Stretch tier 1: `ward viz` HTML graph | ⚠️ Conditional | Days 2–3 only if slack; `neo4j-viz` + `relate.viz.to_visualization_graph` → `ward_graph.html`; non-core third command; cut if it threatens Day 3 docs deadline or if shots 1–6 aren't clean |
+| 32 | Stretch tier 2: MCP wiring | ⚠️ Conditional | Day 4 only, after tier 1 is resolved (shipped or cut). Embedded Python is the committed baseline |
+| 33 | `neo4j-viz` dependency | ⚠️ Conditional | Added to requirements only if stretch tier 1 ships; core deps remain `relate-db==1.5.0` + `requests` |
+| 34 | `07-final-idea-document.md` is narrative source of truth | ✅ Locked | Agents build from that document; `06-locked-spec.md` is the technical spec; `research/07-api-assumption-checks.md` holds verification |
 
 ## Names explicitly considered
 

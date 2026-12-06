@@ -10,18 +10,20 @@ These are raw build notes drafted during Ideate/Decide. **No implementation has 
 ward/
 ├── README.md                    # Devpost template, differentiation line at top
 ├── LICENSE                      # MIT
-├── requirements.txt             # relate-db==1.5.0, requests — nothing else
+├── requirements.txt             # relate-db==1.5.0, requests; + neo4j-viz only if stretch tier 1 ships
 ├── ward.rl                      # THE committed .rl file (seeded graph)
 ├── decisions.md                 # baseline flat-file — the thing that loses
+├── build_store.py               # generates ward.rl deterministically
 │
 ├── ward/
 │   ├── __init__.py
-│   ├── schema.py                # create_schema(conn)
+│   ├── __main__.py              # python -m ward check dec-1 / trace step-3
+│   ├── schema.py                # create_schema(conn) — named, best-effort constraints
 │   ├── seed.py                  # seed_demo(conn)
-│   ├── check.py                 # ward_check(conn, decision_id) -> current truth
+│   ├── check.py                 # existence check + named-path staleness query; 3 states
 │   ├── trace.py                 # ward_trace(conn, step_id) -> provenance chain
-│   ├── cli.py                   # argparse entry
-│   └── __main__.py              # python -m ward check dec-1 / trace step-3
+│   ├── cli.py                   # argparse entry, read_only=True
+│   └── visualize.py             # STRETCH TIER 1 only — Days 2–3 if slack
 │
 ├── stub/
 │   ├── __init__.py
@@ -132,8 +134,8 @@ The baseline must be *consulted*, not absent: Session B reads the first API-vers
 
 | Agent | Delivers | Done when |
 |---|---|---|
-| **Agent 1** | `ward/schema.py`, `ward/seed.py`, generated `ward.rl` | `python -m ward check dec-1` returns STALE with `dec-2` as current |
-| **Agent 2** | `ward/check.py`, `ward/trace.py`, `ward/cli.py`, `ward/__main__.py` | `python -m ward trace step-3` returns `dec-1` with `agent-a` and `ev-1` |
+| **Agent 1** | `ward/schema.py` (named constraints, best-effort), `ward/seed.py`, generated `ward.rl` | `python -m ward check dec-1` returns STALE with `dec-2` as current |
+| **Agent 2** | `ward/check.py` (existence check + named-path query + 3 states), `ward/trace.py`, `ward/cli.py`, `ward/__main__.py` | `check dec-2` → CURRENT, `check dec-999` → NOT_FOUND, `check dec-1` → STALE; `trace step-3` → `dec-1` with `agent-a` and `ev-1` |
 | **Agent 3** | `stub/server.py`, `decisions.md`, `demo/run_baseline.py`, `demo/run_ward.py` | Baseline shows 410, Ward run shows 200, in the same terminal session |
 
 All three work in parallel. Integration point: run both demo scripts back-to-back at end of day.
@@ -148,8 +150,27 @@ All three work in parallel. Integration point: run both demo scripts back-to-bac
 | 4 | Record video; MCP stretch wiring only if time | You + Agent 3 |
 | 5 | Fresh-clone QA, `.rl` committed, topics `relate` + `relate-neo4j-hackathon`, submit | All |
 
+## API assumptions — already resolved, no branching at build time
+
+Full report: `../research/07-api-assumption-checks.md`.
+
+- `relate.connect(path, read_only=True)` is **confirmed** — use it in `cli.py` and `run_ward.py`.
+- Constraints must be **named before `IF NOT EXISTS`**: `CREATE CONSTRAINT ward_decision_id IF NOT EXISTS FOR (d:Decision) REQUIRE d.id IS UNIQUE`. Wrap each in try/except; if any errors, drop all constraints — deterministic ids are the real guard.
+- `ward check` uses the **named-path query** (`MATCH path ... WHERE NOT (pattern) ... length(path)`), not `NOT EXISTS {}` + `shortestPath()`. This is locked, not conditional.
+- An **existence check** runs first; a missing id returns `NOT_FOUND`, never CURRENT.
+
+## Stretch ordering (strict)
+
+1. **Core:** `check` + `trace`. Nothing else ships until both are tested.
+2. **Tier 1 — `ward viz`:** Day 2–3 only if slack; `relate.viz.to_visualization_graph` + `neo4j-viz` → `ward_graph.html`; stale red, current green; optional third command labeled non-core. Cut if it threatens the Day 3 README/prompts deadline; never in the video before shots 1–6 are clean.
+3. **Tier 2 — MCP skill wiring:** Day 4 only, after tier 1 is resolved (shipped or cut).
+
+## Tone discipline
+
+Mechanism-focused, not aspirational: "demonstrates a staleness guard and forensic trace on a seeded scenario" ✅; "solves multi-agent coordination" ❌. See `../process/07-final-idea-document.md`.
+
 ## Three things that must be right
 
 1. **Determinism:** fixed string ids, no `uuid4()` — `.rl` byte-identical on every rebuild.
-2. **Dependencies:** exactly `relate-db==1.5.0` and `requests`.
+2. **Dependencies:** `relate-db==1.5.0` and `requests`; add `neo4j-viz` only if stretch tier 1 ships.
 3. **The `step-3 → USED_DECISION → dec-1` edge** is the whole demo. Seed it wrong and nothing works.

@@ -1,28 +1,44 @@
-# The two Cypher operations — LOCKED, verbatim
+# The two Cypher operations — FINAL
 
-Canonical design: `../process/06-locked-spec.md`. These statements were accepted with **no changes**. Earlier query drafts are superseded (they walked `SUPERSEDES` in the opposite direction).
+Narrative source of truth: `../process/07-final-idea-document.md`. Technical spec: `../process/06-locked-spec.md`. API verification: `../research/07-api-assumption-checks.md`. Earlier query drafts are superseded.
 
-## 1. `ward check` — pre-action staleness check
+## 1. `ward check` — pre-action staleness guard
+
+**Step 1 — existence check (always runs first):**
 
 ```cypher
-MATCH (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(current:Decision)
-WHERE NOT EXISTS { (current)<-[:SUPERSEDES]-(:Decision) }
-RETURN current.id AS current_decision, current.summary AS current_summary,
-       length(shortestPath((d)<-[:SUPERSEDES*]-(current))) AS hops_behind
+MATCH (d:Decision {id: $decision_id})
+RETURN d.id AS id
+LIMIT 1
 ```
 
-**Contract**
+**Step 2 — staleness query (locked, named-path version — no conditional fallback):**
 
-- Rows returned → the queried decision is **STALE**. Return:
-  `{status: "STALE", queried_decision, current_decision, current_summary, hops_behind}`
-- No rows → the decision is **CURRENT**. Return:
-  `{status: "CURRENT", queried_decision}`
+```cypher
+MATCH path = (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(current:Decision)
+WHERE NOT (current)<-[:SUPERSEDES]-(:Decision)
+RETURN current.id AS current_decision,
+       current.summary AS current_summary,
+       length(path) AS hops_behind
+```
 
-**How it works:** starting at `d`, walk incoming `SUPERSEDES` edges (newer → older, so incoming from `d` means *newer than d*) to any reachable decision. `WHERE NOT EXISTS { (current)<-[:SUPERSEDES]-(:Decision) }` keeps only the head of the chain — the decision with nothing newer than it. `shortestPath` reports the hop count.
+`SUPERSEDES` points newer → older, so the query walks **incoming** edges from the decision under check to find the head of the chain (the decision with nothing newer than it). `length(path)` on a named path equals hop count because the demo's chain is linear.
 
-**Expected result on the seeded graph:** `ward_check(conn, "dec-1")` → STALE, current `dec-2`, 1 hop behind. `ward_check(conn, "dec-2")` → CURRENT.
+### Three output states — no silent misclassification
 
-## 2. `ward trace` — post-hoc provenance reconstruction
+| State | Condition | Return / CLI |
+|---|---|---|
+| `NOT_FOUND` | existence check returns nothing | `{status: "NOT_FOUND", decision_id, message}`; error to stderr, exit code 2 recommended |
+| `STALE` | existence check passes, staleness query returns a row | `{status: "STALE", decision_id, current_decision, current_summary, hops_behind}`; print `STALE dec-1 -> dec-2 (hops_behind=1)` |
+| `CURRENT` | exists, but no incoming `SUPERSEDES` | `{status: "CURRENT", decision_id}`; print `CURRENT dec-2` |
+
+`ward check dec-999` must **never** return CURRENT — a judge typing a wrong id will read that as a bug. `ward check dec-2` must be exercised once in testing, not merely assumed.
+
+### Why not `NOT EXISTS {}` + `shortestPath()`
+
+Both features are individually supported in Relate, but their composition in this exact query was never confirmed. The named-path form is semantically identical for a linear chain, has one fewer untested composition to debug under time pressure, and removes the last conditional branch in the plan. See `../research/07-api-assumption-checks.md`.
+
+## 2. `ward trace` — post-hoc forensic provenance
 
 ```cypher
 MATCH (s:Step {id: $step_id})-[:USED_DECISION]->(d:Decision)
@@ -35,7 +51,7 @@ RETURN d.id AS decision, d.summary AS what_was_decided,
        coalesce(direct_ev.summary, e.summary) AS evidence_summary
 ```
 
-**Contract** — returns a list of dicts:
+Returns a list of dicts:
 
 ```python
 {
@@ -48,19 +64,24 @@ RETURN d.id AS decision, d.summary AS what_was_decided,
 }
 ```
 
-**How it works:** `USED_DECISION` finds what the step relied on; `PRODUCED`/`READ` reconstruct the original step's evidence; `BASED_ON` gives the direct edge; `Agent → PERFORMED` gives attribution; `coalesce` prefers the direct evidence and falls back to the step-read evidence. A decision with neither (`dec-3`) returns null evidence and `verifiable: False`.
+`coalesce` prefers the direct `BASED_ON` evidence, falling back to the step-read evidence. A decision with neither (`dec-3`) returns null evidence → **unverifiable**, which is the deliberate exception case.
 
-**Expected result on the seeded graph:** `ward_trace(conn, "step-3")` → `dec-1`, `Agent A`, `ev-1`, verifiable. `ward_trace(conn, "step-4")` → `dec-3`, null evidence, **unverifiable**.
+Expected on the seeded graph: `trace step-3` → `dec-1`, Agent A, `ev-1`, verifiable; `trace step-4` → `dec-3`, null evidence, unverifiable.
 
 ## CLI shape (to build at Prototype)
 
 ```
-python -m ward check dec-1
+python -m ward check dec-1     # STALE dec-1 -> dec-2 (hops_behind=1)
+python -m ward check dec-2     # CURRENT dec-2
+python -m ward check dec-999   # NOT_FOUND (stderr, exit 2)
 python -m ward trace step-3
 ```
 
-`ward/cli.py` uses argparse with `command ∈ {check, trace}`, an `id` argument, and `--store` defaulting to the committed `.rl` file. Output JSON for machine readability. `ward/__main__.py` enables `python -m ward ...`.
+`ward/cli.py` uses argparse with `command ∈ {check, trace}` and `--store` defaulting to the committed `.rl`. Open the store with `relate.connect(path, read_only=True)` — **confirmed supported**.
 
-## Verification note
+## Prototype verification list (Agent 2, ~2 minutes)
 
-To be checked at build time, not assumed: whether `relate.connect(path, read_only=True)` is a supported keyword in 1.5.0. If not, open normally and issue no writes in the read commands, documenting that choice.
+- `check dec-2` → CURRENT
+- `check dec-999` → NOT_FOUND
+- `check dec-1` → STALE with `dec-2`
+- Optional, non-gating: try the old composed query for curiosity; do not change code paths.
