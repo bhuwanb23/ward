@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1224"/><stop offset="1" stop-color="#070B14"/>
+    </linearGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#16223A" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#22D3EE"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)" opacity="0.5"/>
+
+  <text x="70" y="66" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="18" letter-spacing="5">FORMAL FOUNDATION</text>
+  <text x="70" y="112" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700">Ward is a domain-specific projection of W3C PROV-DM</text>
+
+  <rect x="70" y="160" width="560" height="56" rx="10" fill="#16233B" stroke="#3B82F6" stroke-width="2"/>
+  <text x="96" y="196" fill="#93C5FD" font-family="Segoe UI, Arial, sans-serif" font-size="20" letter-spacing="3">WARD CONCEPT</text>
+  <rect x="970" y="160" width="560" height="56" rx="10" fill="#16233B" stroke="#3B82F6" stroke-width="2"/>
+  <text x="996" y="196" fill="#93C5FD" font-family="Segoe UI, Arial, sans-serif" font-size="20" letter-spacing="3">PROV-DM EQUIVALENT</text>
+
+  <g font-family="Consolas, monospace" font-size="20">
+    <rect x="70" y="232" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="96" y="272" fill="#E2E8F0">Decision, Evidence</text>
+    <path d="M630 263 L960 263" stroke="#22D3EE" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="970" y="232" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="996" y="272" fill="#67E8F9">prov:Entity</text>
+
+    <rect x="70" y="304" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="96" y="344" fill="#E2E8F0">Step</text>
+    <path d="M630 335 L960 335" stroke="#22D3EE" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="970" y="304" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="996" y="344" fill="#67E8F9">prov:Activity</text>
+
+    <rect x="70" y="376" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="96" y="416" fill="#E2E8F0">Agent</text>
+    <path d="M630 407 L960 407" stroke="#22D3EE" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="970" y="376" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="996" y="416" fill="#67E8F9">prov:Agent</text>
+
+    <rect x="70" y="448" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="96" y="488" fill="#E2E8F0">PRODUCED / READ / USED_DECISION</text>
+    <path d="M630 479 L960 479" stroke="#22D3EE" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="970" y="448" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="996" y="488" fill="#67E8F9">prov:wasGeneratedBy / prov:used</text>
+
+    <rect x="70" y="520" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="96" y="560" fill="#E2E8F0">PERFORMED</text>
+    <path d="M630 551 L960 551" stroke="#22D3EE" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="970" y="520" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="996" y="560" fill="#67E8F9">prov:wasAssociatedWith</text>
+
+    <rect x="70" y="592" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="96" y="632" fill="#E2E8F0">BASED_ON</text>
+    <path d="M630 623 L960 623" stroke="#22D3EE" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="970" y="592" width="560" height="62" rx="10" fill="#101827" stroke="#26354F" stroke-width="1.5"/>
+    <text x="996" y="632" fill="#67E8F9">prov:wasDerivedFrom</text>
+
+    <rect x="70" y="664" width="560" height="62" rx="10" fill="#2A1216" stroke="#F87171" stroke-width="2"/>
+    <text x="96" y="704" fill="#FCA5A5">SUPERSEDES</text>
+    <path d="M630 695 L960 695" stroke="#F87171" stroke-width="2" marker-end="url(#ar)"/>
+    <rect x="970" y="664" width="560" height="62" rx="10" fill="#2A1216" stroke="#F87171" stroke-width="2"/>
+    <text x="996" y="704" fill="#FCA5A5">wasDerivedFrom + wasInvalidatedBy</text>
+  </g>
+
+  <rect x="70" y="770" width="1460" height="76" rx="14" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
+  <text x="98" y="812" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="20">
+    SUPERSEDES deliberately fuses derivation and invalidation: for linear decision chains, supersession implies invalidation.
+  </text>
+</svg>

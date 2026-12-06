@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1224"/><stop offset="1" stop-color="#070B14"/>
+    </linearGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#16223A" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" markerWidth="11" markerHeight="11" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#22D3EE"/>
+    </marker>
+    <marker id="arRed" markerWidth="11" markerHeight="11" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#F87171"/>
+    </marker>
+    <marker id="arGreen" markerWidth="11" markerHeight="11" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#34D399"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)" opacity="0.5"/>
+
+  <text x="70" y="66" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="18" letter-spacing="5">THE CORE MECHANISM</text>
+  <text x="70" y="112" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700">A decision moves. Nobody tells the next agent.</text>
+
+  <!-- timeline -->
+  <line x1="120" y1="180" x2="1480" y2="180" stroke="#26354F" stroke-width="3"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="17" fill="#94A3B8">
+    <circle cx="260" cy="180" r="8" fill="#22D3EE"/>
+    <text x="218" y="216">2026-11-01</text>
+    <circle cx="800" cy="180" r="8" fill="#22D3EE"/>
+    <text x="758" y="216">2026-11-15</text>
+    <circle cx="1340" cy="180" r="8" fill="#F87171"/>
+    <text x="1298" y="216">2026-12-02</text>
+  </g>
+
+  <!-- Nov 1 -->
+  <rect x="100" y="260" width="380" height="200" rx="16" fill="#101827" stroke="#26354F" stroke-width="2"/>
+  <text x="128" y="300" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">SESSION A · NOV 1</text>
+  <rect x="128" y="324" width="324" height="54" rx="10" fill="#16233B" stroke="#34D399" stroke-width="2"/>
+  <text x="148" y="359" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="19">reads ev-1 · v1 docs</text>
+  <text x="128" y="414" fill="#F8FAFC" font-family="Consolas, monospace" font-size="24">dec-1</text>
+  <text x="200" y="414" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="18">use /api/v1/charge</text>
+  <text x="128" y="444" fill="#F87171" font-family="Segoe UI, Arial, sans-serif" font-size="16">status at the time: current</text>
+
+  <!-- Nov 15 -->
+  <rect x="610" y="260" width="380" height="200" rx="16" fill="#101827" stroke="#34D399" stroke-width="2"/>
+  <text x="638" y="300" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">SESSION A.2 · NOV 15</text>
+  <rect x="638" y="324" width="324" height="54" rx="10" fill="#12332A" stroke="#34D399" stroke-width="2"/>
+  <text x="658" y="359" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="19">reads ev-2 · v2 changelog</text>
+  <text x="638" y="414" fill="#F8FAFC" font-family="Consolas, monospace" font-size="24">dec-2</text>
+  <text x="710" y="414" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="18">use /api/v2/charge</text>
+  <text x="638" y="444" fill="#34D399" font-family="Segoe UI, Arial, sans-serif" font-size="16">status: CURRENT — the DAG leaf</text>
+
+  <!-- Dec 2 -->
+  <rect x="1120" y="260" width="380" height="200" rx="16" fill="#101827" stroke="#F87171" stroke-width="2"/>
+  <text x="1148" y="300" fill="#FCA5A5" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">SESSION B · DEC 2</text>
+  <text x="1148" y="348" fill="#F8FAFC" font-family="Consolas, monospace" font-size="24">step-3</text>
+  <text x="1220" y="348" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="18">write-payment-call</text>
+  <text x="1148" y="390" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="17">flat file still says dec-1 is current</text>
+  <rect x="1148" y="408" width="260" height="38" rx="8" fill="#3B1418" stroke="#F87171" stroke-width="1.5"/>
+  <text x="1168" y="434" fill="#FCA5A5" font-family="Consolas, monospace" font-size="18">HTTP 410 Gone</text>
+
+  <!-- supersedes arrow -->
+  <path d="M990 350 L620 350" stroke="#22D3EE" stroke-width="4" marker-end="url(#ar)"/>
+  <rect x="744" y="316" width="150" height="32" rx="8" fill="#0B1224"/>
+  <text x="756" y="339" fill="#67E8F9" font-family="Consolas, monospace" font-size="17">SUPERSEDES</text>
+
+  <!-- stale reliance -->
+  <path d="M1120 470 C960 560 700 560 480 470" stroke="#F87171" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#arRed)"/>
+  <rect x="746" y="534" width="210" height="34" rx="8" fill="#0B1224"/>
+  <text x="758" y="557" fill="#FCA5A5" font-family="Consolas, monospace" font-size="16">USED_DECISION (stale)</text>
+
+  <!-- guarded outcome -->
+  <rect x="100" y="650" width="1400" height="170" rx="18" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
+  <text x="130" y="694" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="18" letter-spacing="3">THE SAME MOMENT, WITH WARD</text>
+  <text x="130" y="742" fill="#E2E8F0" font-family="Consolas, monospace" font-size="26">ward check dec-1</text>
+  <path d="M430 736 L520 736" stroke="#34D399" stroke-width="3" marker-end="url(#arGreen)"/>
+  <text x="540" y="742" fill="#FCA5A5" font-family="Consolas, monospace" font-size="25">STALE · 1 hop behind</text>
+  <path d="M900 736 L990 736" stroke="#34D399" stroke-width="3" marker-end="url(#arGreen)"/>
+  <text x="1010" y="742" fill="#34D399" font-family="Consolas, monospace" font-size="25">act on dec-2 → HTTP 200</text>
+  <text x="130" y="788" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="19">
+    The graph holds the relationship the file never recorded. That single fact is the whole product.
+  </text>
+</svg>

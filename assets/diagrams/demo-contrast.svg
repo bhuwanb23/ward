@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1224"/><stop offset="1" stop-color="#070B14"/>
+    </linearGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#16223A" stroke-width="1"/>
+    </pattern>
+    <marker id="arRed" markerWidth="11" markerHeight="11" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#F87171"/>
+    </marker>
+    <marker id="arGreen" markerWidth="11" markerHeight="11" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#34D399"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)" opacity="0.5"/>
+
+  <text x="70" y="66" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="18" letter-spacing="5">THE 90-SECOND ARGUMENT</text>
+  <text x="70" y="112" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700">Same scenario. Same agent. Different outcome.</text>
+
+  <!-- left: without -->
+  <rect x="70" y="170" width="700" height="540" rx="20" fill="#1A1015" stroke="#F87171" stroke-width="2"/>
+  <text x="104" y="218" fill="#FCA5A5" font-family="Segoe UI, Arial, sans-serif" font-size="19" letter-spacing="4">WITHOUT WARD</text>
+  <text x="104" y="256" fill="#E2E8F0" font-family="Consolas, monospace" font-size="22">cat decisions.md</text>
+  <text x="104" y="296" fill="#94A3B8" font-family="Consolas, monospace" font-size="18">dec-1 · status: current · use /api/v1/charge</text>
+  <path d="M400 320 L400 370" stroke="#F87171" stroke-width="3" marker-end="url(#arRed)"/>
+  <text x="104" y="408" fill="#E2E8F0" font-family="Consolas, monospace" font-size="22">python demo/run_baseline.py</text>
+  <text x="104" y="446" fill="#94A3B8" font-family="Consolas, monospace" font-size="18">agent proceeds with /api/v1/charge ...</text>
+  <rect x="104" y="486" width="300" height="86" rx="12" fill="#3B1418" stroke="#F87171" stroke-width="2"/>
+  <text x="132" y="552" fill="#F87171" font-family="Consolas, monospace" font-size="46" font-weight="700">410</text>
+  <text x="430" y="544" fill="#FCA5A5" font-family="Segoe UI, Arial, sans-serif" font-size="22">Gone</text>
+  <text x="104" y="618" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="18">No structure to traverse. The file never recorded</text>
+  <text x="104" y="648" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="18">that dec-2 superseded dec-1 on 2026-11-15.</text>
+
+  <!-- right: with -->
+  <rect x="830" y="170" width="700" height="540" rx="20" fill="#0E241C" stroke="#34D399" stroke-width="2"/>
+  <text x="864" y="218" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="19" letter-spacing="4">WITH WARD</text>
+  <text x="864" y="256" fill="#E2E8F0" font-family="Consolas, monospace" font-size="22">python demo/run_ward.py</text>
+  <text x="864" y="296" fill="#94A3B8" font-family="Consolas, monospace" font-size="18">ward check dec-1 → STALE (1 hop behind)</text>
+  <path d="M1160 320 L1160 370" stroke="#34D399" stroke-width="3" marker-end="url(#arGreen)"/>
+  <text x="864" y="408" fill="#E2E8F0" font-family="Consolas, monospace" font-size="22">act on dec-2 · /api/v2/charge</text>
+  <text x="864" y="446" fill="#94A3B8" font-family="Consolas, monospace" font-size="18">current decision surfaced from the graph ...</text>
+  <rect x="864" y="486" width="300" height="86" rx="12" fill="#12332A" stroke="#34D399" stroke-width="2"/>
+  <text x="892" y="552" fill="#34D399" font-family="Consolas, monospace" font-size="46" font-weight="700">200</text>
+  <text x="1190" y="544" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="22">OK</text>
+  <text x="864" y="618" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="18">One SUPERSEDES edge. One graph traversal.</text>
+  <text x="864" y="648" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="18">The agent redirects before the call is made.</text>
+
+  <!-- middle badge -->
+  <circle cx="800" cy="440" r="56" fill="#0B1224" stroke="#22D3EE" stroke-width="3"/>
+  <text x="800" y="452" fill="#22D3EE" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700" text-anchor="middle">VS</text>
+
+  <rect x="70" y="756" width="1460" height="88" rx="14" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
+  <text x="98" y="810" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="22">
+    The flat file did not fail because it was badly written. It failed because relationships were never first-class data.
+  </text>
+</svg>

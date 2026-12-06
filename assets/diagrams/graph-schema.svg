@@ -1,0 +1,101 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1224"/><stop offset="1" stop-color="#070B14"/>
+    </linearGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#16223A" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#3B82F6"/>
+    </marker>
+    <marker id="arRed" markerWidth="10" markerHeight="10" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#F87171"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)" opacity="0.5"/>
+
+  <text x="70" y="66" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="18" letter-spacing="5">GRAPH SCHEMA · W3C PROV-DM ALIGNED</text>
+  <text x="70" y="112" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700">Six node types. Eight relationship types. One decision DAG.</text>
+
+  <!-- Lane 1 -->
+  <text x="70" y="182" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">SESSION STRUCTURE</text>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="70" y="206" width="300" height="86" rx="14" fill="#16233B" stroke="#3B82F6" stroke-width="2"/>
+    <text x="96" y="246" fill="#F8FAFC" font-size="24" font-weight="600">Task</text>
+    <text x="96" y="275" fill="#94A3B8" font-size="15">integrate-payments</text>
+
+    <path d="M370 249 L470 249" stroke="#3B82F6" stroke-width="3" marker-end="url(#ar)"/>
+    <text x="382" y="236" fill="#93C5FD" font-size="14">HAS_RUN</text>
+
+    <rect x="480" y="206" width="300" height="86" rx="14" fill="#16233B" stroke="#3B82F6" stroke-width="2"/>
+    <text x="506" y="246" fill="#F8FAFC" font-size="24" font-weight="600">Run</text>
+    <text x="506" y="275" fill="#94A3B8" font-size="15">run-1 · run-2 · run-3</text>
+
+    <path d="M780 249 L880 249" stroke="#3B82F6" stroke-width="3" marker-end="url(#ar)"/>
+    <text x="792" y="236" fill="#93C5FD" font-size="14">HAS_STEP</text>
+
+    <rect x="890" y="206" width="300" height="86" rx="14" fill="#16233B" stroke="#3B82F6" stroke-width="2"/>
+    <text x="916" y="246" fill="#F8FAFC" font-size="24" font-weight="600">Step</text>
+    <text x="916" y="275" fill="#94A3B8" font-size="15">step-1 … step-4</text>
+
+    <rect x="1260" y="206" width="270" height="86" rx="14" fill="#16233B" stroke="#3B82F6" stroke-width="2"/>
+    <text x="1286" y="246" fill="#F8FAFC" font-size="24" font-weight="600">Agent</text>
+    <text x="1286" y="275" fill="#94A3B8" font-size="15">agent-a · agent-b</text>
+    <path d="M1260 249 L1190 249" stroke="#3B82F6" stroke-width="3" marker-end="url(#ar)"/>
+    <text x="1196" y="236" fill="#93C5FD" font-size="14">PERFORMED</text>
+  </g>
+
+  <!-- Lane 2 -->
+  <text x="70" y="372" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">EVIDENCE &amp; DECISIONS · ARROWS SHOW EXACT CYPHER DIRECTION</text>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="70" y="396" width="300" height="86" rx="14" fill="#16233B" stroke="#F87171" stroke-width="2"/>
+    <text x="96" y="436" fill="#F8FAFC" font-size="24" font-weight="600">Decision</text>
+    <text x="96" y="465" fill="#94A3B8" font-size="15">newer · dec-2</text>
+
+    <path d="M370 439 L470 439" stroke="#F87171" stroke-width="3" marker-end="url(#arRed)"/>
+    <text x="382" y="426" fill="#FCA5A5" font-size="14">SUPERSEDES</text>
+
+    <rect x="480" y="396" width="300" height="86" rx="14" fill="#16233B" stroke="#34D399" stroke-width="2"/>
+    <text x="506" y="436" fill="#F8FAFC" font-size="24" font-weight="600">Decision</text>
+    <text x="506" y="465" fill="#94A3B8" font-size="15">older · dec-1</text>
+
+    <path d="M780 439 L880 439" stroke="#34D399" stroke-width="3" marker-end="url(#ar)"/>
+    <text x="792" y="426" fill="#6EE7B7" font-size="14">BASED_ON</text>
+
+    <rect x="890" y="396" width="300" height="86" rx="14" fill="#12332A" stroke="#34D399" stroke-width="2"/>
+    <text x="916" y="436" fill="#F8FAFC" font-size="24" font-weight="600">Evidence</text>
+    <text x="916" y="465" fill="#94A3B8" font-size="15">ev-1 · ev-2</text>
+
+    <rect x="1230" y="396" width="300" height="86" rx="14" fill="#101827" stroke="#26354F" stroke-width="2"/>
+    <text x="1256" y="436" fill="#67E8F9" font-size="19">Step -[:READ]-&gt; Evidence</text>
+    <text x="1256" y="465" fill="#94A3B8" font-size="15">the step read the source</text>
+  </g>
+
+  <!-- Lane 3 -->
+  <text x="70" y="562" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">ACTION LINKS</text>
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="70" y="586" width="460" height="80" rx="14" fill="#101827" stroke="#26354F" stroke-width="2"/>
+    <text x="96" y="626" fill="#E2E8F0" font-size="21">(:Step)-[:PRODUCED]-&gt;(:Decision)</text>
+    <text x="96" y="652" fill="#64748B" font-size="15">prov:wasGeneratedBy</text>
+
+    <rect x="560" y="586" width="460" height="80" rx="14" fill="#101827" stroke="#26354F" stroke-width="2"/>
+    <text x="586" y="626" fill="#FCA5A5" font-size="21">(:Step)-[:USED_DECISION]-&gt;(:Decision)</text>
+    <text x="586" y="652" fill="#64748B" font-size="15">the stale link the demo hinges on</text>
+
+    <rect x="1050" y="586" width="480" height="80" rx="14" fill="#101827" stroke="#26354F" stroke-width="2"/>
+    <text x="1076" y="626" fill="#E2E8F0" font-size="21">(:Agent)-[:PERFORMED]-&gt;(:Step)</text>
+    <text x="1076" y="652" fill="#64748B" font-size="15">prov:wasAssociatedWith</text>
+  </g>
+
+  <!-- PROV footer -->
+  <rect x="70" y="710" width="1460" height="120" rx="16" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
+  <text x="98" y="750" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">PROV-DM PROJECTION</text>
+  <text x="98" y="788" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="20">
+    Decision / Evidence → prov:Entity  ·  Step → prov:Activity  ·  Agent → prov:Agent
+  </text>
+  <text x="98" y="818" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="18">
+    SUPERSEDES fuses prov:wasDerivedFrom + prov:wasInvalidatedBy — supersession implies invalidation
+  </text>
+</svg>

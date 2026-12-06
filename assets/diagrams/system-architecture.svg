@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1224"/><stop offset="1" stop-color="#070B14"/>
+    </linearGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#16223A" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" markerWidth="12" markerHeight="12" refX="9" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L9,3 z" fill="#22D3EE"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)" opacity="0.5"/>
+
+  <text x="70" y="66" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="18" letter-spacing="5">SYSTEM OVERVIEW</text>
+  <text x="70" y="112" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700">Three layers. One file. No server.</text>
+
+  <!-- CLI layer -->
+  <rect x="140" y="156" width="1120" height="150" rx="18" fill="#101827" stroke="#22D3EE" stroke-width="2"/>
+  <text x="172" y="196" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">01 · COMMAND LINE</text>
+  <rect x="172" y="218" width="330" height="62" rx="10" fill="#16233B" stroke="#2C4D74" stroke-width="2"/>
+  <text x="194" y="258" fill="#E2E8F0" font-family="Consolas, monospace" font-size="22">ward check &lt;id&gt;</text>
+  <rect x="526" y="218" width="330" height="62" rx="10" fill="#16233B" stroke="#2C4D74" stroke-width="2"/>
+  <text x="548" y="258" fill="#E2E8F0" font-family="Consolas, monospace" font-size="22">ward trace &lt;id&gt;</text>
+  <rect x="880" y="218" width="348" height="62" rx="10" fill="#16233B" stroke="#2C4D74" stroke-width="2" stroke-dasharray="7 6"/>
+  <text x="902" y="258" fill="#94A3B8" font-family="Consolas, monospace" font-size="20">ward viz (optional)</text>
+
+  <path d="M700 306 L700 352" stroke="#22D3EE" stroke-width="3" marker-end="url(#ar)"/>
+  <text x="722" y="336" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="16">Python function calls</text>
+
+  <!-- Core layer -->
+  <rect x="140" y="360" width="1120" height="150" rx="18" fill="#101827" stroke="#3B82F6" stroke-width="2"/>
+  <text x="172" y="400" fill="#93C5FD" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">02 · CORE LOGIC</text>
+  <rect x="172" y="422" width="330" height="62" rx="10" fill="#16233B" stroke="#2C4D74" stroke-width="2"/>
+  <text x="194" y="462" fill="#E2E8F0" font-family="Consolas, monospace" font-size="21">check.py</text>
+  <rect x="526" y="422" width="330" height="62" rx="10" fill="#16233B" stroke="#2C4D74" stroke-width="2"/>
+  <text x="548" y="462" fill="#E2E8F0" font-family="Consolas, monospace" font-size="21">trace.py</text>
+  <rect x="880" y="422" width="348" height="62" rx="10" fill="#16233B" stroke="#2C4D74" stroke-width="2"/>
+  <text x="902" y="462" fill="#E2E8F0" font-family="Consolas, monospace" font-size="21">cli.py · __main__.py</text>
+
+  <path d="M700 510 L700 556" stroke="#22D3EE" stroke-width="3" marker-end="url(#ar)"/>
+  <text x="722" y="540" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="16">relate DB-API 2.0 · conn.execute()</text>
+
+  <!-- Store layer -->
+  <rect x="140" y="564" width="1120" height="180" rx="18" fill="#101827" stroke="#34D399" stroke-width="2"/>
+  <text x="172" y="604" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">03 · RELATE STORE</text>
+  <text x="172" y="660" fill="#F8FAFC" font-family="Consolas, monospace" font-size="44" font-weight="700">ward.rl</text>
+  <text x="172" y="700" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="20">Single-file persistent property graph · Cypher in-process via PyO3</text>
+  <rect x="880" y="610" width="120" height="44" rx="10" fill="#12332A" stroke="#34D399" stroke-width="1.5"/>
+  <text x="902" y="639" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="16">APPEND-ONLY</text>
+  <rect x="1014" y="610" width="110" height="44" rx="10" fill="#12332A" stroke="#34D399" stroke-width="1.5"/>
+  <text x="1032" y="639" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="16">1 WRITER</text>
+  <rect x="1138" y="610" width="90" height="44" rx="10" fill="#12332A" stroke="#34D399" stroke-width="1.5"/>
+  <text x="1156" y="639" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="16">READ-ONLY</text>
+
+  <!-- right badges -->
+  <rect x="1300" y="180" width="230" height="86" rx="14" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
+  <text x="1326" y="222" fill="#22D3EE" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700">NO SERVER</text>
+  <text x="1326" y="250" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="16">embedded library</text>
+
+  <rect x="1300" y="300" width="230" height="86" rx="14" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
+  <text x="1326" y="342" fill="#22D3EE" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700">NO DAEMON</text>
+  <text x="1326" y="370" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="16">open and query</text>
+
+  <rect x="1300" y="420" width="230" height="86" rx="14" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
+  <text x="1326" y="462" fill="#22D3EE" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700">NO NETWORK</text>
+  <text x="1326" y="490" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="16">in-process queries</text>
+
+  <rect x="1300" y="564" width="230" height="180" rx="14" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
+  <text x="1326" y="606" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="16" letter-spacing="2">GRAPH SIZE</text>
+  <text x="1326" y="666" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700">15 nodes</text>
+  <text x="1326" y="706" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700">20 edges</text>
+
+  <text x="70" y="828" fill="#475569" font-family="Segoe UI, Arial, sans-serif" font-size="18">
+    relatable in milliseconds · deterministic seed · clone the repo and query immediately
+  </text>
+</svg>

@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 630" width="1200" height="630">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1224"/>
+      <stop offset="1" stop-color="#070B14"/>
+    </linearGradient>
+    <linearGradient id="t" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#FFFFFF"/>
+      <stop offset="1" stop-color="#22D3EE"/>
+    </linearGradient>
+    <pattern id="g" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M40 0H0V40" fill="none" stroke="#16223A" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1200" height="630" fill="url(#bg)"/>
+  <rect width="1200" height="630" fill="url(#g)" opacity="0.5"/>
+  <rect x="44" y="44" width="132" height="132" rx="32" fill="#22D3EE"/>
+  <rect x="50" y="50" width="120" height="120" rx="28" fill="#0B1222"/>
+  <polyline points="68,84 84,132 110,94 136,132 152,84" fill="none" stroke="#E6F7FF"
+            stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="206" y="136" fill="url(#t)" font-family="Segoe UI, Arial, sans-serif"
+        font-size="96" font-weight="700" letter-spacing="-4">ward</text>
+  <text x="52" y="268" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif"
+        font-size="34" font-weight="600">The graph knew. The flat file didn't.</text>
+  <text x="52" y="320" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif"
+        font-size="23">A Relate-backed staleness guard + forensic trace for coding agents.</text>
+
+  <rect x="52" y="380" width="220" height="110" rx="14" fill="#101827" stroke="#F87171" stroke-width="2"/>
+  <text x="78" y="438" fill="#F87171" font-family="Segoe UI, Arial, sans-serif" font-size="52" font-weight="700">410</text>
+  <text x="78" y="470" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="17">flat decisions.md</text>
+
+  <rect x="292" y="380" width="220" height="110" rx="14" fill="#101827" stroke="#34D399" stroke-width="2"/>
+  <text x="318" y="438" fill="#34D399" font-family="Segoe UI, Arial, sans-serif" font-size="52" font-weight="700">200</text>
+  <text x="318" y="470" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="17">ward check first</text>
+
+  <rect x="532" y="380" width="220" height="110" rx="14" fill="#101827" stroke="#22D3EE" stroke-width="2"/>
+  <text x="558" y="438" fill="#22D3EE" font-family="Segoe UI, Arial, sans-serif" font-size="52" font-weight="700">2</text>
+  <text x="558" y="470" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="17">graph operations</text>
+
+  <text x="52" y="560" fill="#67E8F9" font-family="Consolas, monospace" font-size="19">ward check  ·  ward trace  ·  ward.rl</text>
+</svg>

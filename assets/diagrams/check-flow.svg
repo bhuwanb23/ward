@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1224"/><stop offset="1" stop-color="#070B14"/>
+    </linearGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#16223A" stroke-width="1"/>
+    </pattern>
+    <marker id="ar" markerWidth="11" markerHeight="11" refX="8" refY="3" orient="auto">
+      <path d="M0,0 L0,6 L8,3 z" fill="#22D3EE"/>
+    </marker>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)" opacity="0.5"/>
+
+  <text x="70" y="66" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="18" letter-spacing="5">OPERATION 01 · PRE-ACTION GUARD</text>
+  <text x="70" y="112" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700">ward check — three exhaustive states</text>
+
+  <!-- input -->
+  <rect x="70" y="180" width="330" height="120" rx="16" fill="#16233B" stroke="#3B82F6" stroke-width="2"/>
+  <text x="98" y="222" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="16" letter-spacing="3">AGENT INPUT</text>
+  <text x="98" y="266" fill="#F8FAFC" font-family="Consolas, monospace" font-size="28">ward check dec-1</text>
+  <text x="98" y="292" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="15">"can I rely on this decision?"</text>
+
+  <path d="M400 240 L480 240" stroke="#22D3EE" stroke-width="3" marker-end="url(#ar)"/>
+
+  <!-- step 1 -->
+  <rect x="490" y="160" width="430" height="160" rx="16" fill="#101827" stroke="#22D3EE" stroke-width="2"/>
+  <text x="518" y="200" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="16" letter-spacing="3">STEP 1 · EXISTENCE CHECK</text>
+  <text x="518" y="240" fill="#E2E8F0" font-family="Consolas, monospace" font-size="18">MATCH (d:Decision {id: $id})</text>
+  <text x="518" y="268" fill="#E2E8F0" font-family="Consolas, monospace" font-size="18">RETURN d.id LIMIT 1</text>
+  <text x="518" y="302" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="17">No row → NOT_FOUND. Never silently CURRENT.</text>
+
+  <path d="M920 240 L1000 240" stroke="#22D3EE" stroke-width="3" marker-end="url(#ar)"/>
+
+  <!-- step 2 -->
+  <rect x="1010" y="160" width="520" height="160" rx="16" fill="#101827" stroke="#22D3EE" stroke-width="2"/>
+  <text x="1038" y="200" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="16" letter-spacing="3">STEP 2 · NAMED-PATH TRAVERSAL</text>
+  <text x="1038" y="240" fill="#E2E8F0" font-family="Consolas, monospace" font-size="17">MATCH path = (d)&lt;-[:SUPERSEDES*1..]-(current)</text>
+  <text x="1038" y="268" fill="#E2E8F0" font-family="Consolas, monospace" font-size="17">WHERE NOT (current)&lt;-[:SUPERSEDES]-(:Decision)</text>
+  <text x="1038" y="302" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="17">DAG leaf reachability · O(depth) · Git HEAD analogue</text>
+
+  <!-- three outcomes -->
+  <path d="M700 320 L700 400" stroke="#22D3EE" stroke-width="3" marker-end="url(#ar)"/>
+  <text x="720" y="374" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="16">result</text>
+
+  <g font-family="Segoe UI, Arial, sans-serif">
+    <rect x="70" y="420" width="450" height="230" rx="16" fill="#2A1216" stroke="#F87171" stroke-width="2"/>
+    <text x="100" y="468" fill="#FCA5A5" font-size="17" letter-spacing="3">OUTCOME A</text>
+    <text x="100" y="528" fill="#F87171" font-size="46" font-weight="700">STALE</text>
+    <text x="100" y="574" fill="#E2E8F0" font-size="19">a newer decision is the DAG leaf</text>
+    <text x="100" y="608" fill="#94A3B8" font-family="Consolas, monospace" font-size="17">dec-1 → dec-2 · hops_behind = 1</text>
+    <text x="100" y="636" fill="#FCA5A5" font-size="16">action blocked; redirect to current</text>
+
+    <rect x="560" y="420" width="450" height="230" rx="16" fill="#0F2A22" stroke="#34D399" stroke-width="2"/>
+    <text x="590" y="468" fill="#6EE7B7" font-size="17" letter-spacing="3">OUTCOME B</text>
+    <text x="590" y="528" fill="#34D399" font-size="46" font-weight="700">CURRENT</text>
+    <text x="590" y="574" fill="#E2E8F0" font-size="19">queried node is already the leaf</text>
+    <text x="590" y="608" fill="#94A3B8" font-family="Consolas, monospace" font-size="17">dec-2 · zero in-degree</text>
+    <text x="590" y="636" fill="#6EE7B7" font-size="16">safe to proceed</text>
+
+    <rect x="1050" y="420" width="480" height="230" rx="16" fill="#2A2112" stroke="#FBBF24" stroke-width="2"/>
+    <text x="1080" y="468" fill="#FCD34D" font-size="17" letter-spacing="3">OUTCOME C</text>
+    <text x="1080" y="528" fill="#FBBF24" font-size="46" font-weight="700">NOT_FOUND</text>
+    <text x="1080" y="574" fill="#E2E8F0" font-size="19">the ID was never recorded</text>
+    <text x="1080" y="608" fill="#94A3B8" font-family="Consolas, monospace" font-size="17">dec-999 · stderr · exit code 2</text>
+    <text x="1080" y="636" fill="#FCD34D" font-size="16">halt and flag the missing reference</text>
+  </g>
+
+  <rect x="70" y="706" width="1460" height="110" rx="16" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
+  <text x="98" y="748" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">WHY THE THREE-STATE CONTRACT MATTERS</text>
+  <text x="98" y="788" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="20">
+    A silent CURRENT for a missing ID reads as a bug to any judge who types the wrong reference in the first 30 seconds.
+  </text>
+</svg>
