@@ -11,7 +11,3 @@ venv/
 # demo-output/, demo/assets/raw/, and video exports may be ignored:
 demo/assets/raw/
 *.mp4.raw
-
-# Generated launch-video assets (brag-slim)
-brag-output/
-brag-output-*/

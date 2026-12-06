@@ -1,0 +1,1 @@
+Your decisions.md says "current." The API says 410. Ward is a Relate-backed graph that catches the stale decision before an agent ships it — then traces what the agent believed and what grounded it. `ward check` guards the action; `ward trace` proves the provenance: github.com/bhuwanb23/ward
