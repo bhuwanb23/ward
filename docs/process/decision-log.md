@@ -45,6 +45,9 @@ Do not relitigate these. Each entry records the decision, the owner, and the rea
 | 32 | Stretch tier 2: MCP wiring | ⚠️ Conditional | Day 4 only, after tier 1 is resolved (shipped or cut). Embedded Python is the committed baseline |
 | 33 | `neo4j-viz` dependency | ⚠️ Conditional | Added to requirements only if stretch tier 1 ships; core deps remain `relate-db==1.5.0` + `requests` |
 | 34 | `07-final-idea-document.md` is narrative source of truth | ✅ Locked | Agents build from that document; `06-locked-spec.md` is the technical spec; `research/07-api-assumption-checks.md` holds verification |
+| 35 | Ground Ward in W3C PROV-DM | ✅ Locked (docs only) | Schema is a domain-specific projection of a W3C standard; `SUPERSEDES` fuses `wasDerivedFrom` + `wasInvalidatedBy`. Credibility with judges who know graph theory; no schema change |
+| 36 | Name the algorithms: DAG leaf reachability + backward derivation-path traversal | ✅ Locked (docs only) | `ward check` = in-degree-zero topological filter (Git HEAD analogue); `ward trace` = PROV-DM §3.3.1 derivation path. Shows algorithmic literacy, zero code change |
+| 37 | Append-only event-sourcing framing + unverifiable-decision novelty | ✅ Locked (docs only) | Decisions superseded not mutated; graph = event log. Honest coverage-gap reporting is Ward's genuine contribution. No code change |
 
 ## Names explicitly considered
 

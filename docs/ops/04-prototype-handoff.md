@@ -169,6 +169,14 @@ Full report: `../research/07-api-assumption-checks.md`.
 
 Mechanism-focused, not aspirational: "demonstrates a staleness guard and forensic trace on a seeded scenario" ✅; "solves multi-agent coordination" ❌. See `../process/07-final-idea-document.md`.
 
+## Documentation uplift — architectural grounding (no code change)
+
+Research: `../research/08-prov-and-graph-foundations.md`; quick reference: `../architecture/05-formal-foundations.md`.
+
+- **Agent 3 (README + docs):** add the `## Architecture` section (already drafted in root README), add the PROV-DM sentence to the Devpost description, and add to `prompts_used.md`: "Researched W3C PROV-DM alignment to ground Ward's schema in established provenance standards."
+- **Agent 1 (`schema.py`):** add PROV-DM mapping annotations as comments on node/relationship creation lines, e.g. `# Decision = prov:Entity; SUPERSEDES = prov:wasDerivedFrom + prov:wasInvalidatedBy`.
+- **No other agents affected.** Schema, queries, and demo do not change. This is documentation only — do not add features.
+
 ## Three things that must be right
 
 1. **Determinism:** fixed string ids, no `uuid4()` — `.rl` byte-identical on every rebuild.

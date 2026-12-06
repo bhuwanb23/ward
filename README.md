@@ -27,6 +27,18 @@ Both answers are relationship traversals, not lookups. A key-value store or a fl
 - Sessions are **sequential**, never concurrent. Relate allows one writable process per store; "Session A finishes, Session B starts later and inherits stale state" is the honest, realistic bug — not a race condition.
 - Scope: core is exactly `ward check` + `ward trace`. Stretch tier 1 is an optional interactive HTML graph (`ward viz`, Days 2–3 only if check/trace are tested and the docs deadline is safe); stretch tier 2 is MCP wiring, Day 4 only. Embedded Python is the committed baseline; the rules accept CLI, embedded use, WASM, MCP, Bolt or HTTP.
 
+## Architecture
+
+Ward's graph schema is a domain-specific projection of [W3C PROV-DM](https://www.w3.org/TR/prov-dm/), the W3C Recommendation for provenance modeling. Decisions and Evidence map to `prov:Entity`, Steps map to `prov:Activity`, Agents map to `prov:Agent`. The `SUPERSEDES` relationship fuses PROV's `wasDerivedFrom` and `wasInvalidatedBy` into a single edge — a simplification appropriate for linear decision chains where supersession implies invalidation.
+
+**Staleness check** (`ward check`): DAG leaf reachability. The supersession chain forms a directed acyclic graph. `ward check` traverses reverse `SUPERSEDES` edges and finds nodes with zero in-degree (the topological sources) — these are the current decisions. If the queried decision is not itself a source, it's stale.
+
+**Provenance trace** (`ward trace`): Backward derivation-path traversal per PROV-DM §3.3.1. Walks from a Step through its used Decisions back to producing Steps, reading Agents and Evidence. Decisions with no evidence chain are flagged as unverifiable — Ward reports its own coverage gaps rather than asserting completeness.
+
+The graph is append-only: decisions are superseded, never mutated or deleted. This follows the event-sourcing pattern applied to a property graph — full history remains queryable, which is what makes forensic trace possible.
+
+Full mapping and references: `docs/research/08-prov-and-graph-foundations.md` and `docs/architecture/05-formal-foundations.md`.
+
 ## The two locked Cypher operations
 
 **`ward check` — pre-action staleness guard.** An existence check runs first so a missing id never reads as CURRENT:

@@ -33,6 +33,10 @@ The narrative source of truth is **`process/07-final-idea-document.md`** — age
 - **Single-writer framing:** sessions are sequential, not concurrent — an honest design choice ("Session A finishes, Session B starts later and inherits stale state"), not a workaround.
 - **MCP is a stretch goal; embedded Python is the committed baseline.** Build order: schema → queries → scripted demo → MCP only if solid.
 
+## Architectural grounding (documentation only)
+
+Ward's schema is a domain-specific projection of **W3C PROV-DM** onto a Relate property graph: Decision/Evidence = `prov:Entity`, Step = `prov:Activity`, Agent = `prov:Agent`, `SUPERSEDES` = fused `wasDerivedFrom` + `wasInvalidatedBy`. `ward check` is **DAG leaf reachability** (in-degree-zero topological filter, the Git HEAD analogue); `ward trace` is **backward derivation-path traversal** (PROV-DM §3.3.1). The store is an **append-only decision event graph** — event sourcing on a property graph. Decisions without evidence are flagged unverifiable: Ward reports its own coverage gaps. Zero code/schema/query changes. Full research in `research/08-prov-and-graph-foundations.md`; quick reference in `architecture/05-formal-foundations.md`; `## Architecture` section added to root README.
+
 ## Final locks added after verification
 
 - `read_only=True` **confirmed** — use as written.

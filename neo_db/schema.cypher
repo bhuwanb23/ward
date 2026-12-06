@@ -3,6 +3,17 @@
 // This file replaces the earlier draft (which lacked BASED_ON and had the
 // SUPERSEDES direction reversed).
 
+// W3C PROV-DM projection (documentation annotation — no schema change):
+//   Decision, Evidence -> prov:Entity
+//   Step               -> prov:Activity
+//   Agent              -> prov:Agent
+//   PRODUCED           -> prov:wasGeneratedBy
+//   READ, USED_DECISION-> prov:used
+//   PERFORMED          -> prov:wasAssociatedWith
+//   BASED_ON           -> prov:wasDerivedFrom
+//   SUPERSEDES         -> prov:wasDerivedFrom + prov:wasInvalidatedBy (fused)
+// See ../../docs/research/08-prov-and-graph-foundations.md
+
 // Nodes
 // (:Task     {id})                         e.g. integrate-payments
 // (:Run      {id, started})                run-1 | run-2 | run-3
