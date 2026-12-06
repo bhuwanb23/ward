@@ -210,6 +210,6 @@ This is locked. The idea is defined, differentiated, scoped, honestly framed, an
 
 The graph is additionally characterized by: DAG leaf reachability for `ward check` (the same operation as resolving Git HEAD on a branch), backward derivation-path traversal (PROV-DM §3.3.1) for `ward trace`, and an append-only decision event graph — event sourcing applied to a property graph. Decisions with no evidence chain are flagged unverifiable: Ward reports its own coverage gaps rather than asserting completeness.
 
-**Full research:** `../research/08-prov-and-graph-foundations.md`. **Quick reference:** `../architecture/05-formal-foundations.md`. **README text:** the `## Architecture` section at the repo root.
+**Full research:** `../research/08-prov-and-graph-foundations.md`. **Quick reference:** `../architecture/05-formal-foundations.md`. **README text:** the `## Architecture` section at the repo root. **Single agent reference:** `../architecture/00-canonical-architecture.md` (sections 3–6 are mandatory reading before any implementation).
 
 **Agent instructions at Prototype (not executed in this phase):** Agent 3 adds the Architecture section, the Devpost sentence, and a `prompts_used.md` entry recording "Researched W3C PROV-DM alignment to ground Ward's schema in established provenance standards"; Agent 1 adds PROV-DM mapping comments to `schema.py` (e.g. `# Decision = prov:Entity; SUPERSEDES = prov:wasDerivedFrom + prov:wasInvalidatedBy`). No schema, query, or demo changes.

@@ -33,6 +33,10 @@ The narrative source of truth is **`process/07-final-idea-document.md`** — age
 - **Single-writer framing:** sessions are sequential, not concurrent — an honest design choice ("Session A finishes, Session B starts later and inherits stale state"), not a workaround.
 - **MCP is a stretch goal; embedded Python is the committed baseline.** Build order: schema → queries → scripted demo → MCP only if solid.
 
+## Canonical architecture reference
+
+`docs/architecture/00-canonical-architecture.md` is now the **single unambiguous agent reference**: system overview, locked tech stack, component map, PROV-DM-aligned schema, both operation algorithms, seed scenario, store architecture, demo shots, stretch architecture, exclusions, and the no-redesign rationale. Every agent reads sections 3–6 before writing anything. No code has been written and no agents have been dispatched from this workspace — we remain in the drafting phase.
+
 ## Architectural grounding (documentation only)
 
 Ward's schema is a domain-specific projection of **W3C PROV-DM** onto a Relate property graph: Decision/Evidence = `prov:Entity`, Step = `prov:Activity`, Agent = `prov:Agent`, `SUPERSEDES` = fused `wasDerivedFrom` + `wasInvalidatedBy`. `ward check` is **DAG leaf reachability** (in-degree-zero topological filter, the Git HEAD analogue); `ward trace` is **backward derivation-path traversal** (PROV-DM §3.3.1). The store is an **append-only decision event graph** — event sourcing on a property graph. Decisions without evidence are flagged unverifiable: Ward reports its own coverage gaps. Zero code/schema/query changes. Full research in `research/08-prov-and-graph-foundations.md`; quick reference in `architecture/05-formal-foundations.md`; `## Architecture` section added to root README.

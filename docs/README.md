@@ -8,6 +8,7 @@ Everything here is derived from the raw research and decision notes produced dur
 
 | Path | What it is |
 |---|---|
+| **[architecture/00-canonical-architecture.md](architecture/00-canonical-architecture.md)** | **Canonical agent reference — single unambiguous architecture + locked stack** |
 | [00-executive-summary.md](00-executive-summary.md) | One-page team-lead summary, phase status, next actions |
 | **[process/07-final-idea-document.md](process/07-final-idea-document.md)** | **Canonical final idea — agents build from this, not earlier versions** |
 | [process/06-locked-spec.md](process/06-locked-spec.md) | Technical spec: locked queries, constraints, API decisions, stretch tiers |

@@ -48,6 +48,9 @@ Do not relitigate these. Each entry records the decision, the owner, and the rea
 | 35 | Ground Ward in W3C PROV-DM | ✅ Locked (docs only) | Schema is a domain-specific projection of a W3C standard; `SUPERSEDES` fuses `wasDerivedFrom` + `wasInvalidatedBy`. Credibility with judges who know graph theory; no schema change |
 | 36 | Name the algorithms: DAG leaf reachability + backward derivation-path traversal | ✅ Locked (docs only) | `ward check` = in-degree-zero topological filter (Git HEAD analogue); `ward trace` = PROV-DM §3.3.1 derivation path. Shows algorithmic literacy, zero code change |
 | 37 | Append-only event-sourcing framing + unverifiable-decision novelty | ✅ Locked (docs only) | Decisions superseded not mutated; graph = event log. Honest coverage-gap reporting is Ward's genuine contribution. No code change |
+| 38 | `docs/architecture/00-canonical-architecture.md` is the single agent reference | ✅ Locked | Consolidation pass: all architecture decisions already locked; one document so agents have an unambiguous source. Earlier architecture drafts are subordinate |
+| 39 | Tech stack final, non-negotiable | ✅ Locked | `relate-db==1.5.0`, Python 3.10+, Cypher via Relate (Rust/PyO3), `http.server` stub on 8410, `requests` for demo, `neo4j-viz` stretch only. Zero framework deps in core |
+| 40 | No further stack redesign | ✅ Locked | Python speed is irrelevant (Rust engine, 10 nodes); raw Neo4j would disqualify (30/100 points are Relate). Every agent reads canonical architecture sections 3–6 before writing anything |
 
 ## Names explicitly considered
 
