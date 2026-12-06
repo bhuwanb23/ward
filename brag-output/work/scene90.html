@@ -1,0 +1,776 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ward — 90 second demo</title>
+<style>
+  :root {
+    --bg: #07090c;
+    --panel: rgba(11, 15, 20, 0.94);
+    --panel2: rgba(14, 19, 25, 0.9);
+    --line: rgba(235, 245, 255, 0.12);
+    --line2: rgba(235, 245, 255, 0.06);
+    --text: #f2f5f7;
+    --muted: #8996a6;
+    --dim: #5b6675;
+    --lime: #c6ff63;
+    --mint: #7cffb2;
+    --red: #ff5c5c;
+    --amber: #ffb86b;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background: var(--bg);
+  }
+  body {
+    color: var(--text);
+    font-family: "Segoe UI", "Segoe UI Variable Text", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: geometricPrecision;
+  }
+  #stage {
+    position: relative;
+    width: 1920px;
+    height: 1080px;
+    overflow: hidden;
+    background:
+      radial-gradient(circle at 72% 22%, rgba(198, 255, 99, 0.055), transparent 34%),
+      radial-gradient(circle at 18% 82%, rgba(124, 255, 178, 0.04), transparent 36%),
+      var(--bg);
+  }
+  .grid {
+    position: absolute;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(235, 245, 255, 0.055) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(235, 245, 255, 0.055) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(ellipse at 50% 45%, #000 22%, transparent 78%);
+    opacity: 0.7;
+  }
+  .glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(circle at 76% 18%, rgba(198, 255, 99, 0.1), transparent 28%),
+      radial-gradient(circle at 22% 78%, rgba(124, 255, 178, 0.06), transparent 30%);
+    filter: blur(20px);
+    opacity: 0.8;
+  }
+  .vignette {
+    position: absolute;
+    inset: 0;
+    box-shadow: inset 0 0 260px 90px rgba(0, 0, 0, 0.88);
+    pointer-events: none;
+  }
+  .grain {
+    position: absolute;
+    inset: 0;
+    opacity: 0.18;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.1) 0.55px, transparent 0.7px);
+    background-size: 4px 4px;
+    mix-blend-mode: soft-light;
+    pointer-events: none;
+  }
+  .topbar {
+    position: absolute;
+    left: 64px;
+    right: 64px;
+    top: 46px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    z-index: 30;
+  }
+  .brand {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 17px;
+    letter-spacing: 0.3em;
+    color: var(--text);
+  }
+  .brand span { color: var(--dim); }
+  .tc {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 13px;
+    letter-spacing: 0.22em;
+    color: var(--dim);
+  }
+  .progress {
+    position: absolute;
+    left: 64px;
+    right: 64px;
+    bottom: 42px;
+    height: 1px;
+    background: rgba(235, 245, 255, 0.08);
+    z-index: 30;
+  }
+  .progress span {
+    display: block;
+    height: 1px;
+    width: 0;
+    background: linear-gradient(90deg, var(--lime), rgba(198, 255, 99, 0));
+  }
+  .micro {
+    font-family: Consolas, "Cascadia Mono", monospace;
+    font-size: 14px;
+    line-height: 1.4;
+    letter-spacing: 0.24em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+  .display {
+    font-family: Bahnschrift, "Segoe UI Variable Display", "Segoe UI", sans-serif;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+    line-height: 0.98;
+  }
+  .mono { font-family: Consolas, "Cascadia Mono", monospace; }
+  .lime { color: var(--lime); }
+  .mint { color: var(--mint); }
+  .red { color: var(--red); }
+  .amber { color: var(--amber); }
+  .muted { color: var(--muted); }
+  .scene { position: absolute; inset: 0; opacity: 0; z-index: 10; }
+
+  /* ---------- Hook ---------- */
+  .s1-kicker { position: absolute; left: 150px; top: 218px; }
+  .file-card {
+    position: absolute; left: 150px; top: 272px; width: 840px; height: 306px;
+    background: var(--panel); border: 1px solid var(--line);
+    box-shadow: 0 30px 100px rgba(0, 0, 0, 0.45);
+  }
+  .file-head {
+    height: 54px; display: flex; align-items: center; gap: 10px;
+    padding: 0 24px; border-bottom: 1px solid var(--line2);
+  }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dim); }
+  .dot.red { background: rgba(255, 92, 92, 0.7); }
+  .file-name {
+    margin-left: 10px; font-family: Consolas, monospace; font-size: 15px;
+    color: var(--muted); letter-spacing: 0.04em;
+  }
+  .file-body { padding: 30px 28px; }
+  .file-row {
+    display: grid; grid-template-columns: 150px 1fr;
+    font-family: Consolas, monospace; font-size: 25px; line-height: 1.85;
+  }
+  .file-row .key { color: var(--dim); }
+  .file-row .val { color: var(--text); }
+  #s1status { color: var(--mint); }
+  .stamp {
+    position: absolute; right: 156px; top: 240px; width: 468px; height: 270px;
+    border: 5px solid var(--red); background: rgba(255, 92, 92, 0.045);
+    box-shadow: 0 0 100px rgba(255, 92, 92, 0.18), inset 0 0 60px rgba(255, 92, 92, 0.05);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    transform-origin: center;
+  }
+  .stamp-num {
+    font-family: Bahnschrift, "Segoe UI", sans-serif; font-size: 158px;
+    line-height: 0.8; letter-spacing: -0.05em; color: var(--red);
+  }
+  .stamp-word {
+    margin-top: 20px; font-family: Consolas, monospace; font-size: 30px;
+    letter-spacing: 0.42em; color: var(--red);
+  }
+  .s1-copy { position: absolute; left: 150px; top: 720px; font-size: 78px; }
+  .s1-copy .stale { color: var(--red); }
+
+  /* ---------- Graph reveal ---------- */
+  .s2-copy { position: absolute; left: 140px; top: 260px; width: 760px; }
+  .s2-copy h1 { margin-top: 24px; font-size: 100px; }
+  .s2-edge { margin-top: 30px; font-size: 20px; color: var(--lime); opacity: 0; }
+  .s2-sub { margin-top: 24px; font-size: 26px; color: var(--muted); opacity: 0; }
+  .graph-card {
+    position: absolute; right: 104px; top: 220px; width: 900px; height: 520px;
+    background: linear-gradient(180deg, rgba(15, 20, 26, 0.94), rgba(8, 11, 15, 0.94));
+    border: 1px solid var(--line); box-shadow: 0 30px 110px rgba(0, 0, 0, 0.45);
+  }
+  .graph-card svg { width: 100%; height: 100%; display: block; }
+  .node-label { font-family: Consolas, monospace; font-size: 20px; fill: var(--text); }
+  .node-sub { font-family: Consolas, monospace; font-size: 14px; letter-spacing: 0.08em; fill: var(--muted); }
+  .edge-label { font-family: Consolas, monospace; font-size: 14px; letter-spacing: 0.12em; fill: var(--muted); }
+
+  /* ---------- Generic demo scenes ---------- */
+  .scene-head { position: absolute; left: 120px; top: 96px; }
+  .scene-head h2 { margin-top: 18px; font-size: 54px; line-height: 1.04; }
+  .terminal {
+    position: absolute; left: 120px; top: 252px; width: 1680px; height: 638px;
+    background: var(--panel); border: 1px solid var(--line);
+    box-shadow: 0 30px 120px rgba(0, 0, 0, 0.5);
+  }
+  .term-bar {
+    height: 50px; display: flex; align-items: center; gap: 9px;
+    padding: 0 22px; border-bottom: 1px solid var(--line2);
+  }
+  .term-title {
+    margin-left: 12px; font-family: Consolas, monospace; font-size: 14px;
+    letter-spacing: 0.1em; color: var(--muted);
+  }
+  .term-body { padding: 22px 30px; }
+  .term-cmd {
+    font-family: Consolas, monospace; font-size: 27px; color: var(--text);
+    white-space: pre;
+  }
+  .prompt { color: var(--lime); }
+  .cursor { color: var(--lime); }
+  .term-output { margin-top: 14px; }
+  .out-line {
+    font-family: Consolas, monospace; font-size: 20px; line-height: 1.5;
+    white-space: pre; opacity: 0;
+  }
+  .out-line.big { font-size: 24px; }
+  .out-line.fail { color: var(--red); }
+  .out-line.ok { color: var(--mint); }
+  .out-line.stale { color: var(--amber); }
+  .out-line.warn { color: var(--amber); }
+  .out-line.dim { color: var(--muted); }
+  .out-line.rule {
+    height: 1px; background: rgba(235, 245, 255, 0.16); margin: 8px 0;
+  }
+  .caption {
+    position: absolute; left: 120px; bottom: 68px;
+    font-size: 24px; color: var(--muted); opacity: 0;
+  }
+  .flag {
+    position: absolute; right: 44px; top: 108px;
+    padding: 8px 12px; border: 1px solid var(--red); color: var(--red);
+    font-family: Consolas, monospace; font-size: 14px; letter-spacing: 0.12em;
+    text-transform: uppercase; opacity: 0;
+  }
+  .result-badge {
+    position: absolute; right: 120px; top: 112px;
+    display: flex; align-items: baseline; gap: 18px;
+    font-family: Bahnschrift, "Segoe UI", sans-serif;
+    font-size: 54px; font-weight: 600; opacity: 0;
+  }
+  .result-badge .bad { color: var(--red); }
+  .result-badge .good { color: var(--mint); }
+  .result-badge .arrow { color: var(--dim); font-size: 34px; }
+
+  /* ---------- Text card ---------- */
+  .text-card { position: absolute; left: 150px; top: 246px; }
+  .text-line {
+    font-family: Bahnschrift, "Segoe UI", sans-serif;
+    font-weight: 600; font-size: 92px; line-height: 1.04;
+    letter-spacing: -0.035em;
+  }
+  .text-line.small { font-size: 58px; letter-spacing: -0.02em; color: var(--muted); }
+  .text-rule {
+    width: 5px; height: 330px; background: var(--lime);
+    position: absolute; left: 110px; top: 265px; transform-origin: top;
+  }
+
+  /* ---------- Query ---------- */
+  .query-grid {
+    position: absolute; left: 120px; right: 120px; top: 290px;
+    display: grid; grid-template-columns: 720px 1fr; gap: 86px;
+  }
+  .query-card {
+    padding: 30px 34px; background: var(--panel); border: 1px solid var(--line);
+    box-shadow: 0 24px 80px rgba(0, 0, 0, 0.35);
+  }
+  .query-card pre {
+    margin: 22px 0 0; font-family: Consolas, monospace; font-size: 27px;
+    line-height: 1.6; color: var(--text); white-space: pre-wrap;
+  }
+  .query-rows { padding-top: 10px; }
+  .query-row {
+    display: grid; grid-template-columns: 250px 1fr; align-items: baseline;
+    padding: 24px 0; border-bottom: 1px solid var(--line2); opacity: 0;
+  }
+  .query-row .id {
+    font-family: Consolas, monospace; font-size: 48px; color: var(--text);
+  }
+  .query-row .status {
+    font-family: Consolas, monospace; font-size: 30px; letter-spacing: 0.04em;
+    color: var(--mint);
+  }
+  .query-row.red .id { color: var(--red); }
+  .query-row.red .status { color: var(--red); }
+
+  /* ---------- End card ---------- */
+  .end-wrap {
+    position: absolute; inset: 0; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; text-align: center;
+    padding-bottom: 20px;
+  }
+  .wordmark {
+    font-size: 238px; letter-spacing: 0.17em; line-height: 0.85;
+    text-indent: 0.17em; color: var(--text);
+    text-shadow: 0 0 90px rgba(198, 255, 99, 0.12);
+  }
+  .end-line {
+    margin-top: 28px; font-size: 62px; letter-spacing: -0.02em; color: var(--lime);
+  }
+  .end-sub {
+    margin-top: 18px; font-size: 27px; letter-spacing: 0.01em; color: var(--muted);
+  }
+  .end-ops {
+    margin-top: 38px; font-size: 23px; letter-spacing: 0.04em; color: var(--text);
+  }
+  .end-url {
+    margin-top: 24px; font-size: 22px; letter-spacing: 0.05em; color: #c7d2de;
+  }
+  .end-rule {
+    width: 240px; height: 1px;
+    background: linear-gradient(90deg, transparent, var(--lime), transparent);
+    margin-top: 34px; opacity: 0.7;
+  }
+</style>
+</head>
+<body>
+<div id="stage">
+  <div class="grid" id="grid"></div>
+  <div class="glow" id="glow"></div>
+  <div class="vignette"></div>
+  <div class="grain"></div>
+
+  <div class="topbar">
+    <div class="brand">WARD <span>/ RELATE</span></div>
+    <div class="tc" id="tc">T+00:00:00</div>
+  </div>
+  <div class="progress"><span id="progress"></span></div>
+
+  <!-- 1. Hook -->
+  <section class="scene" id="s1">
+    <div class="micro s1-kicker" id="s1kicker">decisions.md / flat file</div>
+    <div class="file-card" id="s1file">
+      <div class="file-head">
+        <span class="dot red"></span><span class="dot"></span><span class="dot"></span>
+        <span class="file-name">decisions.md</span>
+      </div>
+      <div class="file-body">
+        <div class="file-row"><span class="key">id</span><span class="val">dec-1</span></div>
+        <div class="file-row"><span class="key">status</span><span class="val" id="s1status">current</span></div>
+        <div class="file-row"><span class="key">summary</span><span class="val">Use /api/v1/charge</span></div>
+      </div>
+    </div>
+    <div class="stamp" id="s1stamp">
+      <div class="stamp-num">410</div>
+      <div class="stamp-word">GONE</div>
+    </div>
+    <div class="s1-copy display" id="s1copy">The file was <span class="stale">stale.</span></div>
+  </section>
+
+  <!-- 2. Graph reveal -->
+  <section class="scene" id="s2">
+    <div class="s2-copy">
+      <div class="micro">the graph</div>
+      <h1 class="display" id="s2title">The graph<br><span class="lime">knew.</span></h1>
+      <div class="s2-edge mono" id="s2edge">(dec-2)-[:SUPERSEDES]-&gt;(dec-1)</div>
+      <div class="s2-sub" id="s2sub">One edge changed the answer.</div>
+    </div>
+    <div class="graph-card" id="s2card">
+      <svg viewBox="0 0 900 520" aria-hidden="true">
+        <defs>
+          <marker id="arrow2" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M 0 0 L 10 5 L 0 10 z" fill="#c6ff63"></path>
+          </marker>
+        </defs>
+        <path id="s2line" d="M 640 250 L 310 250" stroke="#c6ff63" stroke-width="2" fill="none"
+              marker-end="url(#arrow2)" pathLength="1" stroke-dasharray="1" stroke-dashoffset="1" opacity="0.9"></path>
+        <text id="s2edgelabel" class="edge-label" x="450" y="220" text-anchor="middle" opacity="0">SUPERSEDES</text>
+        <g id="s2node2" opacity="0">
+          <circle cx="660" cy="250" r="54" fill="rgba(124,255,178,0.05)" stroke="#7cffb2" stroke-width="2"></circle>
+          <circle cx="660" cy="250" r="8" fill="#7cffb2"></circle>
+          <text class="node-label" x="660" y="340" text-anchor="middle">dec-2</text>
+          <text class="node-sub" x="660" y="365" text-anchor="middle" fill="#7cffb2">current</text>
+        </g>
+        <g id="s2node1" opacity="0">
+          <circle cx="286" cy="250" r="54" fill="rgba(255,92,92,0.05)" stroke="#ff5c5c" stroke-width="2"></circle>
+          <circle cx="286" cy="250" r="8" fill="#ff5c5c"></circle>
+          <text class="node-label" x="286" y="340" text-anchor="middle">dec-1</text>
+          <text class="node-sub" x="286" y="365" text-anchor="middle" fill="#ff5c5c">1 hop behind</text>
+        </g>
+        <text class="node-sub" x="660" y="430" text-anchor="middle" fill="#5b6675">newer</text>
+        <text class="node-sub" x="286" y="430" text-anchor="middle" fill="#5b6675">older</text>
+      </svg>
+    </div>
+  </section>
+
+  <!-- 3. cat decisions.md -->
+  <section class="scene" id="s3">
+    <div class="scene-head">
+      <div class="micro">01 / the flat file</div>
+      <h2 class="display" id="s3title">Read <span class="lime">decisions.md</span>.</h2>
+    </div>
+    <div class="terminal" id="s3term">
+      <div class="term-bar">
+        <span class="dot red"></span><span class="dot"></span><span class="dot"></span>
+        <span class="term-title">cat decisions.md</span>
+      </div>
+      <div class="term-body">
+        <div class="term-cmd"><span class="prompt">$</span> <span id="s3cmd"></span><span class="cursor" id="s3cursor">█</span></div>
+        <div class="term-output" id="s3out">
+          <div class="out-line"># decisions.md — shared decision log for the payments integration task</div>
+          <div class="out-line">&nbsp;</div>
+          <div class="out-line">## API Version</div>
+          <div class="out-line">- id:      dec-1</div>
+          <div class="out-line">- summary: Use /api/v1/charge — v1 endpoint stable as of 2026-11-01</div>
+          <div class="out-line">- status:  <span class="mint">current</span></div>
+          <div class="out-line">- date:    2026-11-01</div>
+          <div class="out-line">&nbsp;</div>
+          <div class="out-line">## Timeout Config</div>
+          <div class="out-line">- id:      dec-3</div>
+          <div class="out-line">- summary: Set timeout to 30s</div>
+          <div class="out-line">- status:  <span class="mint">current</span></div>
+          <div class="out-line">- date:    2026-11-15</div>
+        </div>
+      </div>
+      <div class="flag" id="s3flag">no dec-2 anywhere</div>
+    </div>
+    <div class="caption" id="s3cap">The file was never updated when dec-2 superseded dec-1.</div>
+  </section>
+
+  <!-- 4. Baseline 410 -->
+  <section class="scene" id="s4">
+    <div class="scene-head">
+      <div class="micro">02 / the baseline</div>
+      <h2 class="display" id="s4title">Act on the <span class="red">flat file</span>.</h2>
+    </div>
+    <div class="terminal" id="s4term">
+      <div class="term-bar">
+        <span class="dot red"></span><span class="dot"></span><span class="dot"></span>
+        <span class="term-title">python demo/run_baseline.py</span>
+      </div>
+      <div class="term-body">
+        <div class="term-cmd"><span class="prompt">$</span> <span id="s4cmd"></span><span class="cursor" id="s4cursor">█</span></div>
+        <div class="term-output" id="s4out">
+          <div class="out-line">=== BASELINE DEMO (no Ward) ===</div>
+          <div class="out-line">Agent reads decisions.md to find which API version to use...</div>
+          <div class="out-line">Found decision: dec-1</div>
+          <div class="out-line">Summary: Use /api/v1/charge — v1 endpoint stable as of 2026-11-01</div>
+          <div class="out-line">Status in file: current</div>
+          <div class="out-line">Agent proceeding with /api/v1/charge...</div>
+          <div class="out-line fail" id="s4fail">HTTP Response: 410 Gone</div>
+          <div class="out-line dim">Body: {"error": "Gone", "message": "API v1 is deprecated. Use /api/v2/charge."}</div>
+          <div class="out-line fail">RESULT: Payment call FAILED. The endpoint is deprecated.</div>
+          <div class="out-line dim">decisions.md said dec-1 was current.</div>
+          <div class="out-line dim">The file was never updated when dec-2 superseded dec-1.</div>
+          <div class="out-line dim">The agent had no way to know.</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption" id="s4cap">The agent shipped the stale decision.</div>
+  </section>
+
+  <!-- 5. Text card -->
+  <section class="scene" id="s5">
+    <div class="text-rule" id="s5rule"></div>
+    <div class="text-card">
+      <div class="micro">the contrast</div>
+      <div class="text-line" id="s5l1">The graph knew</div>
+      <div class="text-line lime" id="s5l2">dec-1 was superseded.</div>
+      <div class="text-line small" id="s5l3">The flat file didn't.</div>
+    </div>
+  </section>
+
+  <!-- 6. Ward 200 -->
+  <section class="scene" id="s6">
+    <div class="scene-head">
+      <div class="micro">03 / the guard</div>
+      <h2 class="display" id="s6title">Act on the <span class="lime">graph</span>.</h2>
+    </div>
+    <div class="result-badge" id="s6badge">
+      <span class="bad">410</span><span class="arrow">→</span><span class="good">200</span>
+    </div>
+    <div class="terminal" id="s6term">
+      <div class="term-bar">
+        <span class="dot red"></span><span class="dot"></span><span class="dot"></span>
+        <span class="term-title">python demo/run_ward.py</span>
+      </div>
+      <div class="term-body">
+        <div class="term-cmd"><span class="prompt">$</span> <span id="s6cmd"></span><span class="cursor" id="s6cursor">█</span></div>
+        <div class="term-output" id="s6out">
+          <div class="out-line">=== WARD DEMO (with graph guard) ===</div>
+          <div class="out-line">Agent about to write payment integration...</div>
+          <div class="out-line">Calling ward check on decision dec-1 before acting...</div>
+          <div class="out-line stale big" id="s6stale">⚠ WARD: dec-1 is STALE</div>
+          <div class="out-line stale">   Superseded by: dec-2</div>
+          <div class="out-line stale">   Current decision: Use /api/v2/charge — v1 deprecated and returns 410 after Dec 1</div>
+          <div class="out-line stale">   Hops behind: 1</div>
+          <div class="out-line">Agent redirecting to current decision: dec-2</div>
+          <div class="out-line">Agent proceeding with /api/v2/charge...</div>
+          <div class="out-line ok big" id="s6ok">HTTP Response: 200 OK</div>
+          <div class="out-line dim">Body: {"status": "success", "charge_id": "ch_demo_001", "amount": 9900}</div>
+          <div class="out-line ok">RESULT: Payment call SUCCEEDED.</div>
+          <div class="out-line dim">Ward detected that dec-1 was superseded.</div>
+          <div class="out-line dim">Agent acted on dec-2 instead.</div>
+          <div class="out-line lime" id="s6fin">Same scenario. Same agent. Different outcome.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 7. Trace step-3 -->
+  <section class="scene" id="s7">
+    <div class="scene-head">
+      <div class="micro">04 / the trace</div>
+      <h2 class="display" id="s7title">What did it <span class="lime">believe?</span></h2>
+    </div>
+    <div class="terminal" id="s7term">
+      <div class="term-bar">
+        <span class="dot red"></span><span class="dot"></span><span class="dot"></span>
+        <span class="term-title">python -m ward trace step-3</span>
+      </div>
+      <div class="term-body">
+        <div class="term-cmd"><span class="prompt">$</span> <span id="s7cmd"></span><span class="cursor" id="s7cursor">█</span></div>
+        <div class="term-output" id="s7out">
+          <div class="out-line rule"></div>
+          <div class="out-line">Provenance trace for step-3 (write-payment-call)</div>
+          <div class="out-line rule"></div>
+          <div class="out-line">&nbsp;</div>
+          <div class="out-line">  [1] Decision   dec-1</div>
+          <div class="out-line">      Summary    Use /api/v1/charge for payment calls</div>
+          <div class="out-line">      Made by    agent-a  (via step-1: research-api-version)</div>
+          <div class="out-line">      Evidence   ev-1 — Client B API docs v1.2 — /api/v1/charge stable, no v2 support mentioned</div>
+          <div class="out-line ok" id="s7verified">      Grounding  VERIFIED ✓</div>
+          <div class="out-line amber" id="s7note">      ⚠ NOTE: dec-1 has since been superseded by dec-2</div>
+          <div class="out-line dim">               This step acted on a decision that is now stale.</div>
+          <div class="out-line">&nbsp;</div>
+          <div class="out-line rule"></div>
+          <div class="out-line">1 decision(s) traced. 0 unverifiable.</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption" id="s7cap">Every belief has a source.</div>
+  </section>
+
+  <!-- 8. Trace step-4 -->
+  <section class="scene" id="s8">
+    <div class="scene-head">
+      <div class="micro">05 / the gap</div>
+      <h2 class="display" id="s8title">What wasn't <span class="amber">grounded?</span></h2>
+    </div>
+    <div class="terminal" id="s8term">
+      <div class="term-bar">
+        <span class="dot red"></span><span class="dot"></span><span class="dot"></span>
+        <span class="term-title">python -m ward trace step-4</span>
+      </div>
+      <div class="term-body">
+        <div class="term-cmd"><span class="prompt">$</span> <span id="s8cmd"></span><span class="cursor" id="s8cursor">█</span></div>
+        <div class="term-output" id="s8out">
+          <div class="out-line rule"></div>
+          <div class="out-line">Provenance trace for step-4 (set-timeout-config)</div>
+          <div class="out-line rule"></div>
+          <div class="out-line">&nbsp;</div>
+          <div class="out-line">  [1] Decision   dec-3</div>
+          <div class="out-line">      Summary    Set request timeout to 30 seconds</div>
+          <div class="out-line">      Made by    — (no producing step recorded)</div>
+          <div class="out-line">      Evidence   — (none)</div>
+          <div class="out-line warn" id="s8warn">      Grounding  ⚠ UNVERIFIABLE — no evidence recorded for this decision</div>
+          <div class="out-line">&nbsp;</div>
+          <div class="out-line rule"></div>
+          <div class="out-line">1 decision(s) traced. 1 unverifiable.</div>
+          <div class="out-line">&nbsp;</div>
+          <div class="out-line dim">Note: Ward reports coverage gaps honestly. An unverifiable decision</div>
+          <div class="out-line dim">      means no evidence was recorded — not that the decision was wrong.</div>
+        </div>
+      </div>
+    </div>
+    <div class="caption" id="s8cap">Ward reports its own coverage gaps.</div>
+  </section>
+
+  <!-- 9. Direct query -->
+  <section class="scene" id="s9">
+    <div class="scene-head">
+      <div class="micro">06 / the store</div>
+      <h2 class="display" id="s9title">Ask the graph <span class="lime">directly.</span></h2>
+    </div>
+    <div class="query-grid">
+      <div class="query-card" id="s9card">
+        <div class="micro">cypher</div>
+        <pre>MATCH (d:Decision)
+RETURN d.id, d.status
+ORDER BY d.id</pre>
+      </div>
+      <div class="query-rows">
+        <div class="query-row red" id="s9r1"><span class="id">dec-1</span><span class="status">superseded</span></div>
+        <div class="query-row" id="s9r2"><span class="id">dec-2</span><span class="status">current</span></div>
+        <div class="query-row" id="s9r3"><span class="id">dec-3</span><span class="status">current</span></div>
+      </div>
+    </div>
+    <div class="caption" id="s9cap">The file said current. The graph says superseded.</div>
+  </section>
+
+  <!-- 10. End card -->
+  <section class="scene" id="s10">
+    <div class="end-wrap">
+      <div class="micro" id="s10kicker">relate-backed / property graph</div>
+      <div class="wordmark display" id="s10word">WARD</div>
+      <div class="end-line display" id="s10line">Act on what’s current.</div>
+      <div class="end-sub" id="s10sub">Staleness guard + forensic trace for multi-agent coding workflows.</div>
+      <div class="end-rule" id="s10rule"></div>
+      <div class="end-ops mono" id="s10ops">ward check dec-1&nbsp;&nbsp;·&nbsp;&nbsp;ward trace step-3</div>
+      <div class="end-url mono" id="s10url">github.com/bhuwanb23/ward</div>
+    </div>
+  </section>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const easeOut = (x) => 1 - Math.pow(1 - x, 3);
+  const easeInOut = (x) => x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const fade = (t, start, dur = 0.42) => easeOut(clamp((t - start) / dur));
+  const typed = (text, t, start, cps = 45) =>
+    text.slice(0, Math.floor(clamp((t - start) * cps, 0, text.length)));
+  const set = (el, opacity, x = 0, y = 0, scale = 1) => {
+    el.style.opacity = opacity;
+    el.style.transform = `translate(${x}px, ${y}px) scale(${scale})`;
+  };
+  const reveal = (t, outId, start, step = 0.1, dur = 0.25) => {
+    const lines = document.querySelectorAll(`#${outId} .out-line`);
+    lines.forEach((line, i) => {
+      const p = fade(t, start + i * step, dur);
+      line.style.opacity = p;
+      line.style.transform = `translateY(${5 * (1 - p)}px)`;
+    });
+  };
+
+  function setTime(t) {
+    const scenes = {
+      s1: [0, 6], s2: [6, 14], s3: [14, 24], s4: [24, 36], s5: [36, 42],
+      s6: [42, 54], s7: [54, 66], s8: [66, 76], s9: [76, 86], s10: [86, 90.1],
+    };
+    for (const [id, [start, end]] of Object.entries(scenes)) {
+      $(id).style.opacity = (t >= start && t < end) ? 1 : 0;
+    }
+
+    const mm = String(Math.floor(t / 60)).padStart(2, "0");
+    const ss = String(Math.floor(t % 60)).padStart(2, "0");
+    const ff = String(Math.floor((t % 1) * 30)).padStart(2, "0");
+    $("tc").textContent = `T+00:${mm}:${ss}:${ff}`;
+    $("progress").style.width = `${clamp(t / 90, 0, 1) * 100}%`;
+    $("grid").style.opacity = String(0.55 + 0.08 * Math.sin(t * 0.6));
+    $("glow").style.opacity = String(0.7 + 0.12 * Math.sin(t * 0.35));
+
+    // 1. Hook
+    const fileIn = 0.88 + 0.12 * fade(t, 0, 0.5);
+    set($("s1file"), fileIn, 0, 18 * (1 - fileIn));
+    $("s1kicker").style.opacity = 0.55 + 0.45 * fade(t, 0, 0.4);
+    const struck = t > 2.2;
+    $("s1status").style.color = struck ? "#ff5c5c" : "#7cffb2";
+    $("s1status").style.textDecoration = struck ? "line-through" : "none";
+    const stampIn = fade(t, 2.2, 0.3);
+    $("s1stamp").style.opacity = stampIn;
+    $("s1stamp").style.transform = `rotate(-7deg) scale(${1.16 - 0.16 * easeOut(clamp((t - 2.2) / 0.3))})`;
+    const copyIn = fade(t, 2.55, 0.35);
+    set($("s1copy"), copyIn, 0, 16 * (1 - copyIn));
+
+    // 2. Graph reveal
+    const title2 = 0.45 + 0.55 * fade(t, 6, 0.4);
+    set($("s2title"), title2, 0, 22 * (1 - title2));
+    const card2 = 0.25 + 0.75 * fade(t, 6.1, 0.45);
+    set($("s2card"), card2, 0, 20 * (1 - card2));
+    const edge2 = easeInOut(clamp((t - 6.35) / 0.85));
+    $("s2line").style.strokeDashoffset = String(1 - edge2);
+    $("s2edgelabel").style.opacity = fade(t, 7.1, 0.35);
+    $("s2node2").style.opacity = 0.2 + 0.8 * fade(t, 6.3, 0.35);
+    $("s2node1").style.opacity = 0.2 + 0.8 * fade(t, 6.55, 0.35);
+    $("s2edge").style.opacity = fade(t, 8.8, 0.4);
+    $("s2sub").style.opacity = fade(t, 8.2, 0.4);
+
+    // 3. cat decisions.md
+    const head3 = 0.5 + 0.5 * fade(t, 14, 0.35);
+    set($("s3title"), head3, 0, 18 * (1 - head3));
+    const term3 = 0.25 + 0.75 * fade(t, 14.1, 0.4);
+    set($("s3term"), term3, 0, 22 * (1 - term3));
+    $("s3cmd").textContent = typed("cat decisions.md", t, 14.2, 45);
+    $("s3cursor").style.opacity = t < 14.75 ? (Math.floor(t * 3) % 2 ? 0 : 1) : 0;
+    reveal(t, "s3out", 14.8, 0.1);
+    $("s3flag").style.opacity = fade(t, 19.2, 0.4);
+    $("s3cap").style.opacity = fade(t, 20.2, 0.4);
+
+    // 4. Baseline
+    const head4 = 0.5 + 0.5 * fade(t, 24, 0.35);
+    set($("s4title"), head4, 0, 18 * (1 - head4));
+    const term4 = 0.25 + 0.75 * fade(t, 24.1, 0.4);
+    set($("s4term"), term4, 0, 22 * (1 - term4));
+    $("s4cmd").textContent = typed("python demo/run_baseline.py", t, 24.2, 45);
+    $("s4cursor").style.opacity = t < 25.05 ? (Math.floor(t * 3) % 2 ? 0 : 1) : 0;
+    reveal(t, "s4out", 25.0, 0.11);
+    $("s4cap").style.opacity = fade(t, 33.0, 0.4);
+    const pulse4 = 0.5 + 0.5 * Math.sin((t - 29) * 5);
+    $("s4term").style.boxShadow = t > 28.9 ? `0 0 ${80 + 50 * pulse4}px rgba(255,92,92,${0.08 + 0.08 * pulse4})` : "0 30px 120px rgba(0,0,0,0.5)";
+
+    // 5. Text card
+    const text5 = fade(t, 36, 0.4);
+    set($("s5rule"), text5, 0, 0, 0.2 + 0.8 * text5);
+    $("s5rule").style.height = `${330 * text5}px`;
+    $("s5l1").style.opacity = fade(t, 36.2, 0.4);
+    $("s5l2").style.opacity = fade(t, 36.9, 0.4);
+    $("s5l3").style.opacity = fade(t, 37.8, 0.4);
+
+    // 6. Ward 200
+    const head6 = 0.5 + 0.5 * fade(t, 42, 0.35);
+    set($("s6title"), head6, 0, 18 * (1 - head6));
+    const term6 = 0.25 + 0.75 * fade(t, 42.1, 0.4);
+    set($("s6term"), term6, 0, 22 * (1 - term6));
+    $("s6cmd").textContent = typed("python demo/run_ward.py", t, 42.2, 45);
+    $("s6cursor").style.opacity = t < 42.95 ? (Math.floor(t * 3) % 2 ? 0 : 1) : 0;
+    reveal(t, "s6out", 42.9, 0.09);
+    $("s6badge").style.opacity = fade(t, 50.5, 0.35);
+    const pulse6 = 0.5 + 0.5 * Math.sin((t - 45) * 5);
+    $("s6term").style.boxShadow = t > 44.9 ? `0 0 ${80 + 50 * pulse6}px rgba(255,184,107,${0.07 + 0.07 * pulse6})` : "0 30px 120px rgba(0,0,0,0.5)";
+    $("s6fin").style.color = t > 52.5 ? "#c6ff63" : "#8996a6";
+
+    // 7. Trace step-3
+    const head7 = 0.5 + 0.5 * fade(t, 54, 0.35);
+    set($("s7title"), head7, 0, 18 * (1 - head7));
+    const term7 = 0.25 + 0.75 * fade(t, 54.1, 0.4);
+    set($("s7term"), term7, 0, 22 * (1 - term7));
+    $("s7cmd").textContent = typed("python -m ward trace step-3", t, 54.2, 45);
+    $("s7cursor").style.opacity = t < 55.05 ? (Math.floor(t * 3) % 2 ? 0 : 1) : 0;
+    reveal(t, "s7out", 55.0, 0.09);
+    $("s7cap").style.opacity = fade(t, 64.0, 0.4);
+
+    // 8. Trace step-4
+    const head8 = 0.5 + 0.5 * fade(t, 66, 0.35);
+    set($("s8title"), head8, 0, 18 * (1 - head8));
+    const term8 = 0.25 + 0.75 * fade(t, 66.1, 0.4);
+    set($("s8term"), term8, 0, 22 * (1 - term8));
+    $("s8cmd").textContent = typed("python -m ward trace step-4", t, 66.2, 45);
+    $("s8cursor").style.opacity = t < 67.05 ? (Math.floor(t * 3) % 2 ? 0 : 1) : 0;
+    reveal(t, "s8out", 67.0, 0.09);
+    $("s8cap").style.opacity = fade(t, 73.0, 0.4);
+    const pulse8 = 0.5 + 0.5 * Math.sin((t - 69) * 4);
+    $("s8term").style.boxShadow = t > 68.9 ? `0 0 ${70 + 40 * pulse8}px rgba(255,184,107,${0.06 + 0.06 * pulse8})` : "0 30px 120px rgba(0,0,0,0.5)";
+
+    // 9. Query
+    const head9 = 0.5 + 0.5 * fade(t, 76, 0.35);
+    set($("s9title"), head9, 0, 18 * (1 - head9));
+    const card9 = 0.25 + 0.75 * fade(t, 76.15, 0.4);
+    set($("s9card"), card9, 0, 20 * (1 - card9));
+    for (const [id, at] of [["s9r1", 76.8], ["s9r2", 77.1], ["s9r3", 77.4]]) {
+      const p = fade(t, at, 0.35);
+      set($(id), p, 0, 16 * (1 - p));
+    }
+    $("s9cap").style.opacity = fade(t, 83.4, 0.4);
+    const pulse9 = 0.5 + 0.5 * Math.sin((t - 83) * 4);
+    $("s9r1").style.background = t > 82.9 ? `rgba(255,92,92,${0.05 + 0.05 * pulse9})` : "transparent";
+
+    // 10. End card
+    const word10 = 0.5 + 0.5 * fade(t, 86, 0.4);
+    $("s10word").style.opacity = word10;
+    $("s10word").style.transform = `scale(${1.035 - 0.035 * easeOut(clamp((t - 86) / 0.55))})`;
+    $("s10kicker").style.opacity = 0.5 + 0.5 * fade(t, 86, 0.4);
+    $("s10line").style.opacity = fade(t, 86.3, 0.4);
+    $("s10sub").style.opacity = fade(t, 86.6, 0.4);
+    $("s10rule").style.opacity = fade(t, 86.85, 0.4) * 0.7;
+    $("s10ops").style.opacity = fade(t, 87.0, 0.4);
+    $("s10url").style.opacity = fade(t, 87.3, 0.4);
+  }
+
+  window.setTime = setTime;
+  window.__ready = false;
+  setTime(0);
+  document.fonts.ready.then(() => { window.__ready = true; setTime(0); });
+  setTimeout(() => { window.__ready = true; }, 700);
+</script>
+</body>
+</html>
