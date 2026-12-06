@@ -1,4 +1,6 @@
-# 5-day sprint plan — Dec 6 → Dec 10, 2026
+# 5-day sprint plan — Dec 6 → Dec 10, 2026 (early draft)
+
+> Superseded by [`00-master-plan.md`](00-master-plan.md), the execution source of truth. Kept for the research trail.
 
 Deadline: **Dec 11, 6:00pm PST / 9:00pm EST**. Submit Dec 10. The three-week plan is dead; this is the clock.
 

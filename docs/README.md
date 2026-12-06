@@ -8,6 +8,7 @@ Everything here is derived from the raw research and decision notes produced dur
 
 | Path | What it is |
 |---|---|
+| **[ops/00-master-plan.md](ops/00-master-plan.md)** | **Execution source of truth — Phases 0–6, timeline, integration test, submit checklist** |
 | **[architecture/00-canonical-architecture.md](architecture/00-canonical-architecture.md)** | **Canonical agent reference — single unambiguous architecture + locked stack** |
 | [00-executive-summary.md](00-executive-summary.md) | One-page team-lead summary, phase status, next actions |
 | **[process/07-final-idea-document.md](process/07-final-idea-document.md)** | **Canonical final idea — agents build from this, not earlier versions** |

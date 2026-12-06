@@ -33,6 +33,10 @@ The narrative source of truth is **`process/07-final-idea-document.md`** — age
 - **Single-writer framing:** sessions are sequential, not concurrent — an honest design choice ("Session A finishes, Session B starts later and inherits stale state"), not a workaround.
 - **MCP is a stretch goal; embedded Python is the committed baseline.** Build order: schema → queries → scripted demo → MCP only if solid.
 
+## Master plan — execution source of truth
+
+`docs/ops/00-master-plan.md` is the final planning document: Phases 0–6 (Foundation ✅, Core Build, Polish, Docs, Video, QA, Submit), Dec 6–10 timeline, Day 1 integration test, and judge-style checklists. The controlling idea: **55/100 rubric points are "does the graph matter + does it run"; the 410 vs 200 split is the entire argument.** Phase 1 (Core Build) is the first phase to execute when the build is called. This is the last documentation pass — implementation begins in the next part on the user's call.
+
 ## Canonical architecture reference
 
 `docs/architecture/00-canonical-architecture.md` is now the **single unambiguous agent reference**: system overview, locked tech stack, component map, PROV-DM-aligned schema, both operation algorithms, seed scenario, store architecture, demo shots, stretch architecture, exclusions, and the no-redesign rationale. Every agent reads sections 3–6 before writing anything. No code has been written and no agents have been dispatched from this workspace — we remain in the drafting phase.

@@ -51,6 +51,9 @@ Do not relitigate these. Each entry records the decision, the owner, and the rea
 | 38 | `docs/architecture/00-canonical-architecture.md` is the single agent reference | ✅ Locked | Consolidation pass: all architecture decisions already locked; one document so agents have an unambiguous source. Earlier architecture drafts are subordinate |
 | 39 | Tech stack final, non-negotiable | ✅ Locked | `relate-db==1.5.0`, Python 3.10+, Cypher via Relate (Rust/PyO3), `http.server` stub on 8410, `requests` for demo, `neo4j-viz` stretch only. Zero framework deps in core |
 | 40 | No further stack redesign | ✅ Locked | Python speed is irrelevant (Rust engine, 10 nodes); raw Neo4j would disqualify (30/100 points are Relate). Every agent reads canonical architecture sections 3–6 before writing anything |
+| 41 | `docs/ops/00-master-plan.md` is the execution source of truth | ✅ Locked | Phase 0–6 master plan; the 410 vs 200 contrast is the single argument every phase builds toward or protects |
+| 42 | Phase 1 is first when build is called | ✅ Locked | Nothing downstream is real until `check dec-1` = STALE and baseline/Ward produce 410 vs 200. First action at kickoff is the Phase 1 integration test |
+| 43 | Submit Dec 10, one day early | ✅ Locked | Buffer for Devpost issues; repo stays public through winner announcement |
 
 ## Names explicitly considered
 
