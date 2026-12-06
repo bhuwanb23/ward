@@ -180,8 +180,6 @@ relate --database ward.rl --read-only --mode table \
 
 ---
 
----
-
 ## How Ward differs from similar projects
 
 > Memory Dial lets you toggle which memories an agent sees. Memory PR catches memory loss at a git merge. Agent Trail shows who changed what. **Ward is the only one where the same graph both stops an agent from acting on stale information and reconstructs why it failed when something still slips through — a guard and a forensic trace, sharing one schema.**
