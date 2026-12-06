@@ -1,0 +1,20 @@
+[project]
+name = "ward"
+version = "0.1.0"
+description = "A Relate-backed guard for multi-agent coding workflows: detect superseded decisions and trace provenance."
+requires-python = ">=3.9"
+dependencies = [
+  "relate-db==1.5.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+ward = "ward.cli:main"
+
+[tool.setuptools]
+packages = ["ward"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
