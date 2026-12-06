@@ -10,9 +10,13 @@
 
 <br>
 
-<p align="center">
-  <img src="assets/brand/hero-banner.png" alt="Ward — the graph knew, the flat file didn't" width="100%">
-</p>
+## The demo — 90 seconds
+
+<video src="brag-output/brag.mp4" poster="brag-output/brag.jpg" controls playsinline width="100%"></video>
+
+[**Download / open the video directly**](brag-output/brag.mp4) · [shot-by-shot script and dry-run checklist](demo/video_script.md)
+
+The cut is 90.0 seconds at 1920×1080, built from the real terminal output: `decisions.md` claims `dec-1` is current, the baseline call returns **410 Gone**, `ward check` catches the supersession and the guarded run returns **200 OK**, `ward trace step-3` reconstructs `dec-1 → agent-a → ev-1` as verified, `ward trace step-4` is honestly flagged **unverifiable**, and a direct Cypher query shows `dec-1` is `superseded` in the store. No narration — the output is the proof. A 20-second social cutdown is also in [`brag-output/brag-20s.mp4`](brag-output/brag-20s.mp4).
 
 > **The graph knew. The flat file didn't.**
 
@@ -175,10 +179,6 @@ relate --database ward.rl --read-only --mode table \
 ```
 
 ---
-
-## The demo
-
-A **90-second, seven-shot, single-continuous-take** recording: the flat file is read, the baseline fails with a visible 410, a text card pivots the argument, Ward catches the stale decision and returns 200, both forensic traces run back-to-back (one verified, one unverifiable), a raw Cypher query proves the store is real, and an end card closes. Full shot list, recording rules and dry-run checklist: [`demo/video_script.md`](demo/video_script.md).
 
 ---
 
