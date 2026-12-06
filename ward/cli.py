@@ -1,9 +1,11 @@
-"""CLI router for the two locked Ward operations.
+"""CLI router for the two locked Ward operations, plus the optional viz helper.
 
-    python -m ward check <decision_id>
-    python -m ward trace <step_id>
+    python -m ward check <decision_id> [--verbose]
+    python -m ward trace <step_id> [--verbose]
+    python -m ward check --list
+    python -m ward viz
 
-Exit codes: 0 success, 1 usage/runtime error, 2 NOT_FOUND.
+Exit codes: 0 success, 1 usage/runtime/store error, 2 entity not found.
 """
 
 import sys
@@ -11,11 +13,27 @@ from pathlib import Path
 
 import relate
 
-from .check import ward_check
-from .trace import ward_trace
+from .check import list_decisions, ward_check
+from .trace import get_step, ward_trace
 
 DEFAULT_STORE = "ward.rl"
-USAGE = "Usage: python -m ward {check|trace} <id> [--store PATH]"
+SEPARATOR = "━" * 40
+USAGE = """Usage: python -m ward <command> <id>
+
+Commands:
+  check <decision_id>   Check if a decision is current or stale
+  trace <step_id>       Trace the provenance of a step's decisions
+  check --list          List all decision IDs
+  viz                   Write an interactive HTML graph (optional)
+
+Options:
+  --verbose             Show traversal / provenance detail
+  --store PATH          Use an alternate store (default: ward.rl)
+  --help                Show this help
+
+Examples:
+  python -m ward check dec-1
+  python -m ward trace step-3"""
 
 
 def _reconfigure_streams():
@@ -24,6 +42,10 @@ def _reconfigure_streams():
             stream.reconfigure(encoding="utf-8")
         except Exception:
             pass
+
+
+def _print_usage(stream):
+    print(USAGE, file=stream)
 
 
 def _extract_store(argv):
@@ -38,81 +60,315 @@ def _extract_store(argv):
     return store, argv
 
 
-def _render_check(result):
+def _close(conn):
+    try:
+        conn.close()
+    except Exception:
+        pass
+
+
+def _open_store(store):
+    """Open a read-only store, or return a helpful error for missing/empty/corrupt."""
+    path = Path(store)
+    if not path.exists():
+        print(
+            f"ERROR: Store '{store}' not found. "
+            "Run `python build_store.py` to initialize.",
+            file=sys.stderr,
+        )
+        return None, 1
+
+    try:
+        conn = relate.connect(str(path), read_only=True)
+    except Exception as exc:
+        print(
+            f"ERROR: Store '{store}' appears corrupt or unreadable: {exc}",
+            file=sys.stderr,
+        )
+        print("Run `python build_store.py` to rebuild it.", file=sys.stderr)
+        return None, 1
+
+    try:
+        rows = list(conn.execute("MATCH (d:Decision) RETURN count(d) AS n"))
+        count = rows[0]["n"] if rows else 0
+    except Exception as exc:
+        _close(conn)
+        print(f"ERROR: Store '{store}' appears corrupt: {exc}", file=sys.stderr)
+        print("Run `python build_store.py` to rebuild it.", file=sys.stderr)
+        return None, 1
+
+    if count == 0:
+        _close(conn)
+        print(
+            f"ERROR: Store '{store}' appears empty. "
+            "Run `python build_store.py` to initialize.",
+            file=sys.stderr,
+        )
+        return None, 1
+
+    return conn, 0
+
+
+def _render_list(rows):
+    if not rows:
+        print("No decisions found in store.")
+        return
+    print("Decision IDs:")
+    for row in rows:
+        print(f"  {row['id']}  [{row['status'] or '—'}]  {row['summary']}")
+
+
+def _render_check_verbose(result):
+    print()
+    print("--- verbose ---")
+    print(f"Decision queried:   {result['decision_id']}")
+    made_at = result.get("decision_made_at") or "—"
+    print(
+        f"Status:             {result.get('decision_status') or '—'} "
+        f"(made {made_at})"
+    )
+    if result["status"] == "STALE":
+        current_made_at = result.get("current_made_at") or "—"
+        print(
+            f"Superseded by:      {result['current_decision']} "
+            f"(made {current_made_at})"
+        )
+        hops = result["hops_behind"]
+        unit = "hop" if hops == 1 else "hops"
+        print(f"Chain length:       {hops} {unit}")
+        print(
+            f"Traversal:          {result['decision_id']} "
+            f"←[SUPERSEDES]─ {result['current_decision']}"
+        )
+    print(
+        f"Current leaf:       {result.get('current_decision', result['decision_id'])} "
+        "(no incoming SUPERSEDES)"
+    )
+
+
+def _render_check(result, verbose=False):
     status = result["status"]
+    decision_id = result["decision_id"]
+
     if status == "NOT_FOUND":
         print(f"ERROR: {result['message']}", file=sys.stderr)
+        print(
+            "Run `python -m ward check --list` to see all decision IDs.",
+            file=sys.stderr,
+        )
         return 2
+
     if status == "STALE":
         hops = result["hops_behind"]
         unit = "hop" if hops == 1 else "hops"
-        print(
-            f"STALE {result['decision_id']} → {result['current_decision']} "
-            f"({hops} {unit} behind)"
-        )
-        print(f"Current decision: {result['current_summary']}")
+        current = result["current_decision"]
+        print(f"⚠  STALE  {decision_id}  →  {current}  ({hops} {unit} behind)")
+        print()
+        print(f"Outdated:  {result['summary']}")
+        print(f"Current:   {result['current_summary']}")
+        print()
+        print(f"Act on {current}, not {decision_id}.")
+        if verbose:
+            _render_check_verbose(result)
         return 0
-    print(f"CURRENT {result['decision_id']}")
+
+    print(f"✓  CURRENT  {decision_id}")
+    print()
+    print(f"Summary: {result['summary']}")
+    if verbose:
+        _render_check_verbose(result)
     return 0
 
 
-def _render_trace(step_id, rows):
-    print(f"Trace for {step_id}:")
+def _render_trace_row(index, row):
+    print(f"  [{index}] Decision   {row['decision']}")
+    print(f"      Summary    {row['what_was_decided']}")
+
+    if row["decided_by"]:
+        made_by = row["decided_by"]
+        if row["origin_step_id"]:
+            made_by += f"  (via {row['origin_step_id']}: {row['origin_step_name'] or '—'})"
+        else:
+            made_by += "  (no producing step recorded)"
+    else:
+        made_by = "— (no producing step recorded)"
+    print(f"      Made by    {made_by}")
+
+    if row["evidence_id"]:
+        evidence = row["evidence_id"]
+        if row["evidence_summary"]:
+            evidence += f" — {row['evidence_summary']}"
+        print(f"      Evidence   {evidence}")
+        print("      Grounding  VERIFIED ✓")
+    else:
+        print("      Evidence   — (none)")
+        print("      Grounding  ⚠ UNVERIFIABLE — no evidence recorded for this decision")
+
+    if row["superseded_by"]:
+        print(
+            f"      ⚠ NOTE: {row['decision']} has since been superseded by "
+            f"{row['superseded_by']}"
+        )
+        print("               This step acted on a decision that is now stale.")
+
+
+def _render_trace_verbose(step, rows):
+    print()
+    print("--- verbose ---")
+    step_label = step["id"]
+    if step["name"]:
+        step_label += f" ({step['name']})"
+    print(f"Step:            {step_label}")
+
+    run = "—"
+    if step["run_id"]:
+        run = step["run_id"]
+        if step["run_started"]:
+            run += f" ({step['run_started']})"
+    print(f"Run:             {run}")
+    print(f"Decisions used:  {len(rows)}")
+
+    for row in rows:
+        print(f"  {row['decision']}:")
+        origin = "—"
+        if row["origin_step_id"]:
+            origin = row["origin_step_id"]
+            if row["origin_step_name"]:
+                origin += f" ({row['origin_step_name']})"
+        print(f"    Producing step:  {origin}")
+
+        producing_run = "—"
+        if row["producing_run_id"]:
+            producing_run = row["producing_run_id"]
+            if row["producing_run_started"]:
+                producing_run += f" ({row['producing_run_started']})"
+        print(f"    Producing run:   {producing_run}")
+        print(f"    Evidence read:   {row['read_evidence_id'] or '—'}")
+        print(f"    Agent:           {row['decided_by'] or '—'}")
+        if row["based_on_evidence_id"]:
+            print(
+                f"    BASED_ON edge:   {row['based_on_evidence_id']} "
+                "(direct grounding confirmed)"
+            )
+        else:
+            print("    BASED_ON edge:   —")
+
+
+def _render_trace(step, rows, verbose=False):
+    header = f"Provenance trace for {step['id']}"
+    if step["name"]:
+        header += f" ({step['name']})"
+
+    unverifiable = sum(1 for row in rows if row["unverifiable"])
+
+    print(SEPARATOR)
+    print(header)
+    print(SEPARATOR)
+    print()
+
     if not rows:
         print("  No decisions used by this step.")
-        return
-    for row in rows:
-        print(f"  Decision: {row['decision']} — {row['what_was_decided']}")
-        if row["unverifiable"]:
-            print("  ⚠ UNVERIFIABLE — no evidence recorded for this decision")
-        else:
-            print(f"  Decided by: {row['decided_by']}")
-            print(f"  Evidence: {row['evidence_id']} — {row['evidence_summary']}")
+    else:
+        for index, row in enumerate(rows, start=1):
+            _render_trace_row(index, row)
+            if index != len(rows):
+                print()
+
+    print()
+    print(SEPARATOR)
+    print(f"{len(rows)} decision(s) traced. {unverifiable} unverifiable.")
+
+    if unverifiable:
+        print()
+        print("Note: Ward reports coverage gaps honestly. An unverifiable decision")
+        print("      means no evidence was recorded — not that the decision was wrong.")
+
+    if verbose:
+        _render_trace_verbose(step, rows)
+
+
+def _run_viz(store):
+    from .visualize import generate_viz
+
+    return generate_viz(store)
 
 
 def main(argv=None):
     _reconfigure_streams()
     args = list(sys.argv[1:] if argv is None else argv)
 
+    verbose = False
+    if "--verbose" in args:
+        verbose = True
+        args = [arg for arg in args if arg != "--verbose"]
+
+    if "--help" in args or "-h" in args:
+        _print_usage(sys.stdout)
+        return 0
+
     store, args = _extract_store(args)
     if store is None:
         print("ERROR: --store requires a path", file=sys.stderr)
         return 1
 
-    if len(args) < 2:
-        print(USAGE, file=sys.stderr)
+    if not args:
+        _print_usage(sys.stdout)
         return 1
 
-    command, identifier = args[0], args[1]
-    if command not in ("check", "trace"):
+    command = args[0]
+    if command not in ("check", "trace", "viz"):
         print(f"ERROR: Unknown command '{command}'", file=sys.stderr)
+        _print_usage(sys.stderr)
+        return 1
+
+    if command == "viz":
+        if len(args) > 1:
+            print("ERROR: viz takes no id.", file=sys.stderr)
+            _print_usage(sys.stderr)
+            return 1
+        return _run_viz(store)
+
+    if command == "check" and len(args) == 2 and args[1] == "--list":
+        conn, code = _open_store(store)
+        if conn is None:
+            return code
+        try:
+            _render_list(list_decisions(conn))
+            return 0
+        except Exception as exc:
+            print(f"ERROR: {exc}", file=sys.stderr)
+            return 1
+        finally:
+            _close(conn)
+
+    if len(args) < 2:
+        print(f"ERROR: Missing <id> for '{command}'", file=sys.stderr)
+        _print_usage(sys.stderr)
         return 1
     if len(args) > 2:
-        print(USAGE, file=sys.stderr)
+        print("ERROR: Too many arguments.", file=sys.stderr)
+        _print_usage(sys.stderr)
         return 1
 
-    if not Path(store).exists():
-        print(
-            f"ERROR: Store '{store}' not found. Run 'python build_store.py' first.",
-            file=sys.stderr,
-        )
-        return 1
-
-    try:
-        conn = relate.connect(store, read_only=True)
-    except Exception as exc:
-        print(f"ERROR: Could not open store '{store}': {exc}", file=sys.stderr)
-        return 1
+    identifier = args[1]
+    conn, code = _open_store(store)
+    if conn is None:
+        return code
 
     try:
         if command == "check":
-            return _render_check(ward_check(conn, identifier))
-        return _render_trace(identifier, ward_trace(conn, identifier)) or 0
+            return _render_check(ward_check(conn, identifier), verbose=verbose)
+
+        step = get_step(conn, identifier)
+        if step is None:
+            print(f"ERROR: Step '{identifier}' not found in store.", file=sys.stderr)
+            print("Expected a Step ID such as step-3.", file=sys.stderr)
+            return 2
+
+        _render_trace(step, ward_trace(conn, identifier), verbose=verbose)
+        return 0
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
     finally:
-        try:
-            conn.close()
-        except Exception:
-            pass
+        _close(conn)

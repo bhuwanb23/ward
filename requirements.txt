@@ -1,7 +1,5 @@
-# Drafted for Prototype — not used in this phase.
-# Core dependencies (locked): relate-db==1.5.0 and requests.
-# Stretch tier 1 only (ward viz, Days 2-3 if slack): add neo4j-viz.
-# Source of truth: docs/process/07-final-idea-document.md
+# Core dependencies: relate-db==1.5.0 and requests.
+# Stretch tier 1 (ward viz) ships in Phase 2: neo4j-viz.
 relate-db==1.5.0
 requests
-# neo4j-viz   # uncomment only if stretch tier 1 ships
+neo4j-viz==1.14.0

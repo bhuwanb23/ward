@@ -6,7 +6,10 @@ runs first so a missing id never masquerades as CURRENT.
 
 EXISTENCE_QUERY = """
 MATCH (d:Decision {id: $decision_id})
-RETURN d.id AS id
+RETURN d.id AS id,
+       d.summary AS summary,
+       d.status AS status,
+       d.made_at AS made_at
 LIMIT 1
 """
 
@@ -17,8 +20,24 @@ MATCH path = (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(current:Decisio
 WHERE NOT (current)<-[:SUPERSEDES]-(:Decision)
 RETURN current.id AS current_decision,
        current.summary AS current_summary,
+       current.made_at AS current_made_at,
        length(path) AS hops_behind
 """
+
+LIST_DECISIONS_QUERY = """
+MATCH (d:Decision)
+RETURN d.id AS id, d.summary AS summary, d.status AS status
+ORDER BY d.id
+"""
+
+
+def list_decisions(conn):
+    """Return every Decision as a plain dict, ordered by id."""
+    rows = list(conn.execute(LIST_DECISIONS_QUERY))
+    return [
+        {"id": row["id"], "summary": row["summary"], "status": row["status"]}
+        for row in rows
+    ]
 
 
 def ward_check(conn, decision_id):
@@ -32,6 +51,8 @@ def ward_check(conn, decision_id):
             "message": f"Decision '{decision_id}' not found in store.",
         }
 
+    node = exists[0]
+
     # 2) Staleness query — a row means a newer decision is the current head.
     rows = list(conn.execute(STALENESS_QUERY, {"decision_id": decision_id}))
     if rows:
@@ -39,9 +60,19 @@ def ward_check(conn, decision_id):
         return {
             "status": "STALE",
             "decision_id": decision_id,
+            "summary": node["summary"],
+            "decision_status": node["status"],
+            "decision_made_at": node["made_at"],
             "current_decision": row["current_decision"],
             "current_summary": row["current_summary"],
+            "current_made_at": row["current_made_at"],
             "hops_behind": row["hops_behind"],
         }
 
-    return {"status": "CURRENT", "decision_id": decision_id}
+    return {
+        "status": "CURRENT",
+        "decision_id": decision_id,
+        "summary": node["summary"],
+        "decision_status": node["status"],
+        "decision_made_at": node["made_at"],
+    }
