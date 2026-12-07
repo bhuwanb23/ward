@@ -12,7 +12,9 @@
 
 ## The demo — 90 seconds
 
-<video src="brag-output/brag.mp4" poster="brag-output/brag.jpg" controls playsinline width="100%"></video>
+<video src="brag-output/brag.mp4" poster="brag-output/brag.jpg" controls playsinline width="100%">
+  <source src="https://raw.githubusercontent.com/bhuwanb23/ward/main/brag-output/brag.mp4" type="video/mp4">
+</video>
 
 [**Download / open the video directly**](brag-output/brag.mp4) · [shot-by-shot script and dry-run checklist](demo/video_script.md)
 

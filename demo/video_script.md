@@ -22,9 +22,9 @@ Before starting the recording, confirm ALL of the following:
 - Do a full dry run (all 7 shots, back to back) before recording
 - Do a second dry run. Only record on the third pass when you know it flows.
 
-**Repo URL:** replace `<your-github-username>` in Shot 7 with the actual
-public repository URL before recording. The git remote is not configured in
-this working copy, so the final end-card link must be filled in by the user.
+**Repo URL:** the final end card uses `github.com/bhuwanb23/ward`, matching the
+public repository and the rendered `brag.mp4`. No edit is needed before
+recording. If the repository is ever renamed, change the end card and re-render.
 
 ---
 
@@ -266,7 +266,7 @@ Display a text card (same method as Shot 3).
 
 ```text
 Ward
-github.com/<your-github-username>/ward
+github.com/bhuwanb23/ward
 
 ward check · ward trace
 Relate-backed. Append-only. Two operations.
@@ -275,8 +275,7 @@ Relate-backed. Append-only. Two operations.
 **Font size:** 36pt minimum
 **Duration:** 5 seconds
 
-**Replace `<your-github-username>` with the actual public GitHub username before
-recording.**
+This is the URL rendered in the shipped `brag.mp4` end card — keep them in sync.
 
 ---
 

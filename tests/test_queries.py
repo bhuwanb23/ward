@@ -1,0 +1,95 @@
+"""Unit tests for the two canonical operations against an in-memory store."""
+
+import pytest
+import relate
+
+from ward.check import list_decisions, ward_check
+from ward.schema import NODE_TYPES, RELATIONSHIP_TYPES, create_schema
+from ward.seed import seed
+from ward.trace import ward_trace
+
+
+@pytest.fixture()
+def conn():
+    db = relate.connect(":memory:")
+    create_schema(db)
+    seed(db, store=":memory:")
+    yield db
+    db.close()
+
+
+def _scalar(db, query):
+    return list(db.execute(query))[0]
+
+
+def test_seeded_graph_shape(conn):
+    assert _scalar(conn, "MATCH (n) RETURN count(n) AS n")["n"] == 15
+    assert _scalar(conn, "MATCH ()-[r]->() RETURN count(r) AS r")["r"] == 20
+    assert len(NODE_TYPES) == 6
+    assert len(RELATIONSHIP_TYPES) == 8
+
+
+def test_supersedes_points_newer_to_older(conn):
+    rows = list(conn.execute(
+        "MATCH (newer:Decision)-[:SUPERSEDES]->(older:Decision) "
+        "RETURN newer.id AS newer, older.id AS older"
+    ))
+    assert [(r["newer"], r["older"]) for r in rows] == [("dec-2", "dec-1")]
+
+
+def test_check_reports_stale_with_current_head(conn):
+    result = ward_check(conn, "dec-1")
+    assert result["status"] == "STALE"
+    assert result["current_decision"] == "dec-2"
+    assert result["hops_behind"] == 1
+    assert "v2" in result["current_summary"]
+
+
+def test_check_reports_current_decision(conn):
+    result = ward_check(conn, "dec-2")
+    assert result["status"] == "CURRENT"
+    assert "v2" in result["summary"]
+
+
+def test_check_reports_not_found_for_unknown_id(conn):
+    result = ward_check(conn, "dec-999")
+    assert result["status"] == "NOT_FOUND"
+    assert "not found" in result["message"].lower()
+
+
+def test_list_decisions_returns_all_three(conn):
+    assert [d["id"] for d in list_decisions(conn)] == ["dec-1", "dec-2", "dec-3"]
+
+
+def test_trace_reconstructs_verified_provenance(conn):
+    result = ward_trace(conn, "step-3")
+    assert len(result) == 1
+    item = result[0]
+    assert item["decision"] == "dec-1"
+    assert item["decided_by"] == "agent-a"
+    assert item["evidence_id"] == "ev-1"
+    assert item["unverifiable"] is False
+    assert item["superseded_by"] == "dec-2"
+
+
+def test_trace_flags_unverifiable_decision(conn):
+    result = ward_trace(conn, "step-4")
+    assert len(result) == 1
+    item = result[0]
+    assert item["decision"] == "dec-3"
+    assert item["evidence_id"] is None
+    assert item["unverifiable"] is True
+
+
+def test_trace_unknown_step_returns_empty_list(conn):
+    assert ward_trace(conn, "step-999") == []
+
+
+def test_seed_is_idempotent(conn):
+    counts = lambda: (
+        _scalar(conn, "MATCH (n) RETURN count(n) AS n")["n"],
+        _scalar(conn, "MATCH ()-[r]->() RETURN count(r) AS r")["r"],
+    )
+    before = counts()
+    seed(conn, store=":memory:")
+    assert counts() == before == (15, 20)

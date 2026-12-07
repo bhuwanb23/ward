@@ -1,8 +1,9 @@
 # Devpost Submission Draft — Ward
 
-This is a copy-paste-ready draft for the Devpost form. Replace the bracketed
-placeholders with the public repository URL and uploaded video URL before
-submitting. The project itself is implemented in this repository.
+This is a copy-paste-ready draft for the Devpost form. The repository URL and
+the video file URL are already filled in; only the **Manual** items at the
+bottom (Devpost upload URL, submission, confirmation) need to be done by hand.
+The project itself is implemented in this repository.
 
 ---
 
@@ -162,19 +163,21 @@ painful debugging session later.
 
 ## Submission Checklist
 
-- [ ] Project name: Ward
-- [ ] Tagline: under 100 characters, includes "Relate"
-- [ ] About section: PROV-DM sentence present
-- [ ] About section: 410 and 200 both mentioned
-- [ ] About section: "demonstrates" not "solves"
-- [ ] How we built it: `relate-db==1.5.0` named explicitly
-- [ ] Challenges: `NOT_FOUND` fix mentioned
-- [ ] Challenges: idempotent constraints mentioned
-- [ ] What's next: MCP mentioned as future only
-- [ ] Built with: `relate-db` tag present
-- [ ] GitHub repo link: public and correct — **[replace with actual URL]**
-- [ ] GitHub repo: tagged with `relate` topic
-- [ ] GitHub repo: tagged with `relate-neo4j-hackathon` topic (recommended)
-- [ ] Demo video: uploaded, plays, under 2 minutes — **[replace with actual URL]**
-- [ ] Project started after Nov 11, 2026 (confirmed by git history)
-- [ ] Submitted Dec 10 (one day early — buffer for Devpost issues)
+- [x] Project name: Ward
+- [x] Tagline: under 100 characters, includes "Relate"
+- [x] About section: PROV-DM sentence present
+- [x] About section: 410 and 200 both mentioned
+- [x] About section: "demonstrates" not "solves"
+- [x] How we built it: `relate-db==1.5.0` named explicitly
+- [x] Challenges: `NOT_FOUND` fix mentioned
+- [x] Challenges: idempotent constraints mentioned
+- [x] What's next: MCP mentioned as future only
+- [x] Built with: `relate-db` tag present
+- [x] GitHub repo link: public and correct — https://github.com/bhuwanb23/ward
+- [x] GitHub repo: tagged with `relate` topic (verified via GitHub API)
+- [x] GitHub repo: tagged with `relate-neo4j-hackathon` topic (verified via GitHub API)
+- [x] Demo video: 90.0s, 1920×1080, H.264/AAC, playable in README — https://raw.githubusercontent.com/bhuwanb23/ward/main/brag-output/brag.mp4
+- [x] Project started after Nov 11, 2026 (repo created 2026-12-06, confirmed by git history)
+- [ ] **Manual:** upload the video to Devpost and paste the Devpost video URL here
+- [ ] **Manual:** submit on Devpost by Dec 10 (one day early — buffer for Devpost issues)
+- [ ] **Manual:** confirm the submission confirmation email and that the repo stays public through winner announcement
