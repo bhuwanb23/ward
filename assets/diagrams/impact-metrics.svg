@@ -36,8 +36,8 @@
 
     <rect x="575" y="430" width="450" height="220" rx="18" fill="#101827" stroke="#FBBF24" stroke-width="2"/>
     <text x="605" y="560" fill="#FBBF24" font-size="76" font-weight="700">90s</text>
-    <text x="605" y="606" fill="#E2E8F0" font-size="22">seven-shot demo video</text>
-    <text x="605" y="634" fill="#64748B" font-size="16">single continuous take</text>
+    <text x="605" y="606" fill="#E2E8F0" font-size="22">ten-scene launch cut</text>
+    <text x="605" y="634" fill="#64748B" font-size="16">produced from real output</text>
 
     <rect x="1080" y="430" width="450" height="220" rx="18" fill="#101827" stroke="#F87171" stroke-width="2"/>
     <text x="1110" y="560" fill="#F87171" font-size="76" font-weight="700">1</text>
@@ -51,6 +51,6 @@
     git clone → pip install -r requirements.txt → python build_store.py → python -m ward check dec-1
   </text>
   <text x="100" y="826" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="18">
-    No signup. No server. No configuration. The .rl file is in the repo.
+    No signup. No database server. The .rl file is in the repo.
   </text>
 </svg>

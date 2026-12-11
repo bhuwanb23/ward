@@ -17,7 +17,7 @@ Fourteen original designs, each authored as an editable SVG and rasterized to a 
 |---|---|
 | `diagrams/system-architecture.svg` / `.png` | CLI → core logic → single-file Relate store; no server |
 | `diagrams/graph-schema.svg` / `.png` | Six labels, eight relationship types, exact Cypher direction, PROV-DM projection |
-| `diagrams/supersession-chain.svg` / `.png` | Nov 1 decision → Nov 15 supersession → Dec 2 stale agent, and the guarded outcome |
+| `diagrams/supersession-chain.svg` / `.png` | Nov 1 decision → Dec 2 supersession and stale call, and the guarded outcome |
 | `diagrams/check-flow.svg` / `.png` | `ward check`: existence check → named-path traversal → STALE / CURRENT / NOT_FOUND |
 | `diagrams/trace-flow.svg` / `.png` | `ward trace`: backward derivation path to agent and evidence, plus the unverifiable case |
 | `diagrams/prov-dm-mapping.svg` / `.png` | Ward concepts mapped to W3C PROV-DM classes and relations |

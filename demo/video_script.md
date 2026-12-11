@@ -1,309 +1,108 @@
-# Ward — Video Script
+# Ward — Launch Video Shot List
 
-## 90-second demo · 7 shots · Single continuous take
+## Shipped cut: 90.0 seconds · 10 scenes · 1920×1080 · 30 fps
 
----
+The primary submission video is [`brag-output/brag.mp4`](../brag-output/brag.mp4).
+It is a **produced motion-graphics edit built from real terminal output**, not a
+raw single-take screen recording. There is no narration; the output is the
+proof. A 20-second social cutdown is at
+[`brag-output/brag-20s.mp4`](../brag-output/brag-20s.mp4).
 
-## Pre-Recording Checklist
+Source and render pipeline:
 
-Before starting the recording, confirm ALL of the following:
+- [`brag-output/work/scene90.html`](../brag-output/work/scene90.html) — the
+  deterministic 10-scene visual timeline.
+- [`brag-output/work/make_audio90.py`](../brag-output/work/make_audio90.py) —
+  generates the score.
+- [`brag-output/work/render90.mjs`](../brag-output/work/render90.mjs) — renders
+  the frames and encodes the MP4 with Playwright + Chrome.
+- [`brag-output/work/score90.wav`](../brag-output/work/score90.wav) and
+  [`brag-output/work/frames90/`](../brag-output/work/frames90/) — generated
+  audio and frames.
 
-- Terminal font size: 18pt minimum (judges watch on varying screen sizes)
-- Resolution: 1920×1080
-- Terminal background: dark (dark background, light text — better contrast for video)
-- Terminal width: wide enough to show the STALE output and the trace evidence line without wrapping
-- Tab A open: stub server running (`python stub/server.py`)
-  - Confirm `[stub] Payment API server running on http://localhost:8410` is visible
-- Tab B open: main terminal, in the repo root directory
-- `ward.rl` present in the repo root
-- `decisions.md` present in the repo root
-- `python build_store.py` has been run at least once
-- No other processes that might print to the terminal during recording
-- Do a full dry run (all 7 shots, back to back) before recording
-- Do a second dry run. Only record on the third pass when you know it flows.
-
-**Repo URL:** the final end card uses `github.com/bhuwanb23/ward`, matching the
-public repository and the rendered `brag.mp4`. No edit is needed before
-recording. If the repository is ever renamed, change the end card and re-render.
-
----
-
-## Recording Rules
-
-- NO narration. The output speaks for itself.
-- NO jump cuts. Single continuous take, start to finish.
-- NO mouse movement over terminal text.
-- Pause 2 seconds between each shot (let output settle before typing the next command).
-- Type at a natural pace. Do not rush. Do not slow down artificially.
-- If you mistype a command, start over from Shot 1. No exceptions.
+The terminal values on screen are the real outputs of `cat decisions.md`,
+`python demo/run_baseline.py`, `python demo/run_ward.py`,
+`python -m ward trace step-3`, `python -m ward trace step-4`, and a direct
+Relate Cypher query. Re-run them with the commands below to check the footage.
 
 ---
 
-## Shot 1 — The Flat File Problem (0:00–0:10)
+## Storyboard
 
-**What to type:**
+| Time | Scene | What the viewer sees | Beat |
+|---|---|---|---|
+| 0:00–0:06 | Hook | `decisions.md` shows `status: current`; a red **410 GONE** stamp lands over it. | “The file was stale.” |
+| 0:06–0:14 | Reveal | The edge `(dec-2)-[:SUPERSEDES]->(dec-1)` draws; `dec-2` becomes current, `dec-1` is one hop behind. | “The graph knew. One edge changed the answer.” |
+| 0:14–0:24 | Flat file | `cat decisions.md`; only `dec-1` and `dec-3` are present. | “No dec-2 anywhere. The file was never updated.” |
+| 0:24–0:36 | Baseline | `python demo/run_baseline.py`; the agent follows the flat file and gets **HTTP 410 Gone**. | “The agent shipped the stale decision.” |
+| 0:36–0:42 | Contrast | Text card: “The graph knew / dec-1 was superseded. / The flat file didn’t.” | The pivot. |
+| 0:42–0:54 | Guard | `python demo/run_ward.py`; `ward check` returns **STALE** → `dec-2`; the same agent gets **200 OK**; a **410 → 200** badge lands. | “Guard before the call.” |
+| 0:54–1:06 | Trace — verified | `python -m ward trace step-3`; the chain `dec-1 → agent-a → ev-1` is reconstructed and marked **VERIFIED ✓**, with a note that `dec-1` is now superseded. | “Every belief has a source.” |
+| 1:06–1:16 | Trace — gap | `python -m ward trace step-4`; `dec-3` has no producing step and no evidence, and is reported **UNVERIFIABLE**. | “Ward reports its own coverage gaps.” |
+| 1:16–1:26 | Store | A direct Cypher query shows `dec-1` as **superseded** and `dec-2` / `dec-3` as **current**. | The flat file said current; the store disagrees. |
+| 1:26–1:30 | End card | `WARD` · “Act on what’s current.” · `ward check` · `ward trace` · `github.com/bhuwanb23/ward`. | CTA. |
+
+Total: **90.0 seconds**. The hackathon limit is 2 minutes.
+
+---
+
+## Pre-flight checklist
+
+- [ ] `ward.rl` exists at the repo root and is the committed store.
+- [ ] `python -m pytest -q` passes.
+- [ ] `python -m ward check dec-1` prints `STALE` and names `dec-2`.
+- [ ] `python -m ward trace step-3` includes `dec-1`, `agent-a`, `ev-1`, and `VERIFIED`.
+- [ ] `python -m ward trace step-4` includes `dec-3` and `UNVERIFIABLE`.
+- [ ] `python stub/server.py` is running for the 410/200 demo; the server prints port 8410.
+- [ ] `python demo/run_baseline.py` prints **410 Gone**.
+- [ ] `python demo/run_ward.py` prints **STALE**, `dec-2`, and **200 OK**.
+- [ ] The direct Cypher query returns `dec-1` as `superseded`.
+- [ ] The end-card URL still resolves to the public repository.
+- [ ] The exported MP4 is exactly 90.0 seconds and plays with audio.
+
+For a one-command reproduction of the 410 → 200 sequence, run
+`python demo/run_all.py` from the repo root. It starts the stub, runs the
+baseline, runs the guarded path, and stops the stub.
+
+---
+
+## Dry-run sequence
 
 ```bash
+# terminal A, repo root
+python stub/server.py
+
+# terminal B, repo root
 cat decisions.md
-```
-
-**What appears on screen:**
-
-```text
-# decisions.md — shared decision log for the payments integration task
-
-## API Version
-- id:      dec-1
-- summary: Use /api/v1/charge — v1 endpoint stable as of 2026-11-01
-- status:  current
-- date:    2026-11-01
-
-## Timeout Config
-- id:      dec-3
-- summary: Set timeout to 30s
-- status:  current
-- date:    2026-11-15
-```
-
-**Why this shot:** Establishes the baseline problem. `dec-1` says `current`.
-The audience will shortly see that it is not. This is the setup.
-
-**Pause after:** 2 seconds. Let the audience read the `status: current` line.
-
----
-
-## Shot 2 — Baseline Fails (0:10–0:25)
-
-**What to type:**
-
-```bash
 python demo/run_baseline.py
-```
-
-**What appears on screen:**
-
-```text
-=== BASELINE DEMO (no Ward) ===
-Agent reads decisions.md to find which API version to use...
-Found decision: dec-1
-Summary: Use /api/v1/charge — v1 endpoint stable as of 2026-11-01
-Status in file: current
-Agent proceeding with /api/v1/charge...
-HTTP Response: 410 Gone
-Body: {"error": "Gone", "message": "API v1 is deprecated. Use /api/v2/charge."}
-RESULT: Payment call FAILED. The endpoint is deprecated.
-decisions.md said dec-1 was current.
-The file was never updated when dec-2 superseded dec-1.
-The agent had no way to know.
-```
-
-**Why this shot:** The payoff for Shot 1. The file lied — not maliciously, just
-stale. The 410 is the visual anchor of the entire demo. It must be on screen.
-
-**Pause after:** 3 seconds. Let the 410 land.
-
----
-
-## Shot 3 — Text Card (0:25–0:30)
-
-**This is NOT a terminal command.**
-
-Display a text card over the terminal. Options:
-
-- Pause on a plain text editor with large font
-- Use a black screen with white text (open a new blank terminal, increase font)
-- Use presentation software (Keynote/PowerPoint) with a black background
-
-**Text to show:**
-
-```text
-The graph knew dec-1 was superseded.
-The flat file didn't.
-```
-
-**Font size:** 36pt minimum
-**Duration:** 5 seconds
-
-**Why this shot:** The pivot. The audience needs a beat between the failure and
-the solution. This line is the entire argument of Ward in two sentences.
-
----
-
-## Shot 4 — Ward Run Succeeds (0:30–0:55)
-
-**What to type:**
-
-```bash
 python demo/run_ward.py
-```
-
-**What appears on screen:**
-
-```text
-=== WARD DEMO (with graph guard) ===
-Agent about to write payment integration...
-Calling ward check on decision dec-1 before acting...
-⚠ WARD: dec-1 is STALE
-   Superseded by: dec-2
-   Current decision: Use /api/v2/charge — v1 deprecated and returns 410 after Dec 1
-   Hops behind: 1
-Agent redirecting to current decision: dec-2
-Agent proceeding with /api/v2/charge...
-HTTP Response: 200 OK
-Body: {"status": "success", "charge_id": "ch_demo_001", "amount": 9900}
-RESULT: Payment call SUCCEEDED.
-Ward detected that dec-1 was superseded.
-Agent acted on dec-2 instead.
-Same scenario. Same agent. Different outcome.
-```
-
-**Why this shot:** The resolution. `⚠ WARD: dec-1 is STALE` and `200 OK` must
-both be visible. The last three lines are the punchline — "Same scenario. Same
-agent. Different outcome."
-
-**Pause after:** 3 seconds. Let the 200 land.
-
----
-
-## Shot 5 — Forensic Trace (0:55–1:15)
-
-**What to type:**
-
-```bash
 python -m ward trace step-3
-```
-
-**Then immediately type:**
-
-```bash
 python -m ward trace step-4
+python -c "import relate; c=relate.connect('ward.rl', read_only=True); print(c.execute('MATCH (d:Decision) RETURN d.id AS id, d.status AS status ORDER BY id').fetchall())"
 ```
 
-**What appears on screen for step-3:**
-
-```text
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Provenance trace for step-3 (write-payment-call)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-  [1] Decision   dec-1
-      Summary    Use /api/v1/charge for payment calls
-      Made by    agent-a  (via step-1: research-api-version)
-      Evidence   ev-1 — Client B API docs v1.2 — /api/v1/charge stable, no v2 support mentioned
-      Grounding  VERIFIED ✓
-      ⚠ NOTE: dec-1 has since been superseded by dec-2
-               This step acted on a decision that is now stale.
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1 decision(s) traced. 0 unverifiable.
-```
-
-**What appears on screen for step-4:**
-
-```text
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-Provenance trace for step-4 (set-timeout-config)
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-
-  [1] Decision   dec-3
-      Summary    Set request timeout to 30 seconds
-      Made by    — (no producing step recorded)
-      Evidence   — (none)
-      Grounding  ⚠ UNVERIFIABLE — no evidence recorded for this decision
-
-━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-1 decision(s) traced. 1 unverifiable.
-
-Note: Ward reports coverage gaps honestly. An unverifiable decision
-      means no evidence was recorded — not that the decision was wrong.
-```
-
-**Why this shot:** Shows the forensics operation. Two traces back-to-back: one
-verified (evidence chain intact), one unverifiable (`dec-3` had no evidence).
-Ward reports its own gaps honestly.
-
-**Pause after:** 2 seconds.
-
----
-
-## Shot 6 — Direct Graph Query (1:15–1:25)
-
-**What to type:**
+Or, with no second terminal:
 
 ```bash
-python -c "
-import relate
-conn = relate.connect('ward.rl', read_only=True)
-rows = conn.execute('MATCH (d:Decision) RETURN d.id, d.status ORDER BY d.id').fetchall()
-for r in rows: print(r['d.id'], '-', r['d.status'])
-"
+python demo/run_all.py
 ```
 
-**What appears on screen:**
-
-```text
-dec-1 - superseded
-dec-2 - current
-dec-3 - current
-```
-
-**Why this shot:** Shows the graph is real and queryable directly. Any judge who
-doubts that Relate is actually being used sees a raw Cypher query return live
-data. `dec-1` is explicitly `superseded` in the store — the flat file said
-`current`.
-
-**Pause after:** 2 seconds.
+The shipped video is already rendered; this checklist is for verifying the
+footage and for re-rendering if the repository is renamed or the on-screen
+values change.
 
 ---
 
-## Shot 7 — End Card (1:25–1:30)
+## Render notes
 
-**This is NOT a terminal command.**
+The 90-second cut is deterministic: `scene90.html` controls every scene and
+`render90.mjs` seeks the timeline frame by frame. Re-render with:
 
-Display a text card (same method as Shot 3).
-
-**Text to show:**
-
-```text
-Ward
-github.com/bhuwanb23/ward
-
-ward check · ward trace
-Relate-backed. Append-only. Two operations.
+```bash
+cd brag-output/work
+python make_audio90.py
+node render90.mjs
 ```
 
-**Font size:** 36pt minimum
-**Duration:** 5 seconds
-
-This is the URL rendered in the shipped `brag.mp4` end card — keep them in sync.
-
----
-
-## Timing Summary
-
-| Shot | Content | Duration | Cumulative |
-|---|---|---:|---:|
-| 1 | `cat decisions.md` | 0:10 | 0:10 |
-| 2 | `run_baseline.py` → 410 | 0:15 | 0:25 |
-| 3 | Text card | 0:05 | 0:30 |
-| 4 | `run_ward.py` → 200 | 0:25 | 0:55 |
-| 5 | `ward trace step-3` + `step-4` | 0:20 | 1:15 |
-| 6 | Direct graph query | 0:10 | 1:25 |
-| 7 | End card | 0:05 | 1:30 |
-
-**Total: 90 seconds. Hackathon limit: 2 minutes. 30-second buffer.**
-
----
-
-## Dry Run Checklist
-
-Before recording, run through the entire sequence and confirm:
-
-- Shot 2 produces 410 (not connection refused, not 200)
-- Shot 4 produces `⚠ WARD: dec-1 is STALE` then 200 (not CURRENT, not 410)
-- Shot 5 (`step-3`) shows `dec-1` + `agent-a` + `ev-1` + `VERIFIED`
-- Shot 5 (`step-4`) shows `dec-3` + `⚠ UNVERIFIABLE`
-- Shot 6 shows `dec-1` as `superseded`
-- All output fits on screen without horizontal scrolling
-- Font is readable (test by viewing the recording at 720p)
-- Total runtime under 2 minutes
+If the public repository URL changes, update the end-card URL in
+`scene90.html` and re-render. Keep `brag.mp4` and the poster `brag.jpg` in sync.

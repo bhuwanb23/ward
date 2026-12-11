@@ -1,10 +1,10 @@
 ## Phase status
 
-**Research / Define / Ideate–Decide, Prototype, and Phase 2 are complete. Phase 3 documentation is in progress.** The canonical design is `docs/process/06-locked-spec.md`; the judge-facing entry point is `README.md`. The implementation lives in `ward/`, `demo/`, `stub/`, and `build_store.py`.
+**Submission-ready as of Dec 11, 2026.** Research / Define / Ideate–Decide, Prototype, Phase 2, and documentation are complete. The canonical design is `docs/process/06-locked-spec.md`; the judge-facing entry point is `README.md`. The implementation lives in `ward/`, `demo/`, `stub/`, and `build_store.py`. The public repository is `https://github.com/bhuwanb23/ward`; the Devpost deadline is 6:00pm PST on Dec 11, 2026.
 
 ## relate
 
-Relate, the embedded Cypher graph database (relatedb.ai). The planned persisted store is a single `.rl` file — see `docs/process/06-locked-spec.md` and the open path question in `docs/process/decision-log.md` (#24).
+Relate, the embedded Cypher graph database (relatedb.ai). The persisted store is the single committed file `ward.rl` at the repository root — see `docs/process/06-locked-spec.md`.
 
 - Install (Python): `python -m pip install relate-db==1.5.0` — the import is `import relate`.
 - Install CLI, macOS/Linux: `curl -sSfL https://relatedb.ai/install.sh | bash`

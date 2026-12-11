@@ -1,18 +1,25 @@
-# Drafted for Prototype — not used in this phase (research/define/ideate only).
-# Entry points and package paths below describe the locked plan, not existing code.
-# Canonical design: docs/process/06-locked-spec.md
-
 [project]
 name = "ward"
 version = "0.1.0"
-description = "A Relate-backed guard for multi-agent coding workflows: detect superseded decisions and trace provenance."
-requires-python = ">=3.10"   # locked in docs/architecture/00-canonical-architecture.md
+description = "A Relate-backed staleness guard and forensic trace for multi-agent coding workflows."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Ward contributors" }]
+keywords = ["relate", "graph", "cypher", "provenance", "agent-memory", "w3c-prov"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+]
 dependencies = [
   "relate-db==1.5.0",
+  "requests>=2.31",
 ]
 
 [project.optional-dependencies]
 dev = ["pytest>=8.0"]
+viz = ["neo4j-viz==1.14.0"]
 
 [project.scripts]
 ward = "ward.cli:main"

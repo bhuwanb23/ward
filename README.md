@@ -16,11 +16,31 @@
   <source src="https://raw.githubusercontent.com/bhuwanb23/ward/main/brag-output/brag.mp4" type="video/mp4">
 </video>
 
-[**Download / open the video directly**](brag-output/brag.mp4) · [shot-by-shot script and dry-run checklist](demo/video_script.md)
+[**Download / open the video directly**](brag-output/brag.mp4) · [launch-video shot list and dry-run checklist](demo/video_script.md)
 
-The cut is 90.0 seconds at 1920×1080, built from the real terminal output: `decisions.md` claims `dec-1` is current, the baseline call returns **410 Gone**, `ward check` catches the supersession and the guarded run returns **200 OK**, `ward trace step-3` reconstructs `dec-1 → agent-a → ev-1` as verified, `ward trace step-4` is honestly flagged **unverifiable**, and a direct Cypher query shows `dec-1` is `superseded` in the store. No narration — the output is the proof. A 20-second social cutdown is also in [`brag-output/brag-20s.mp4`](brag-output/brag-20s.mp4).
+The cut is 90.0 seconds at 1920×1080: a produced motion-graphics edit built from the real terminal output, not a staged screen recording. `decisions.md` claims `dec-1` is current, the baseline call returns **410 Gone**, `ward check` catches the supersession and the guarded run returns **200 OK**, `ward trace step-3` reconstructs `dec-1 → agent-a → ev-1` as verified, `ward trace step-4` is honestly flagged **unverifiable**, and a direct Cypher query shows `dec-1` is `superseded` in the store. No narration — the output is the proof. A 20-second social cutdown is also in [`brag-output/brag-20s.mp4`](brag-output/brag-20s.mp4).
 
 > **The graph knew. The flat file didn't.**
+
+## Judge it in 60 seconds
+
+No database server, no account, no API key, and no build step. The persistent store is committed.
+
+```bash
+git clone https://github.com/bhuwanb23/ward.git && cd ward
+python -m pip install -r requirements.txt
+python -m ward check dec-1          # STALE → dec-2 (1 hop behind)
+python -m ward trace step-4         # UNVERIFIABLE — no evidence recorded
+```
+
+Inspect the graph directly with Relate:
+
+```bash
+relate --database ward.rl --read-only --mode table \
+  "MATCH (d:Decision) RETURN d.id AS id, d.status AS status ORDER BY id"
+```
+
+That is the core. The **410 → 200** demo is one command: `python demo/run_all.py`. It starts the local payment stub, runs the flat-file baseline (410), then the Ward-guarded run (200), and stops the stub. The stub is the only optional process; Relate itself never needs a server.
 
 Ward is a two-operation graph guard. Before an agent acts on a shared decision, `ward check` walks the supersession chain and tells it whether that decision is still current. After something breaks, `ward trace` walks backward through the graph and reconstructs what every agent believed, on what evidence, and which beliefs were never grounded at all. Same graph, same schema, same engine — guard before, forensics after.
 
@@ -96,10 +116,19 @@ The graph is not an ad-hoc schema. It is a domain-specific projection of [W3C PR
 ### How It Uses Relate
 
 - **Mode:** single file — `ward.rl`, committed to this repository.
-- **Why this mode:** judges can clone the repo, open the graph with the Relate CLI, Python client or MCP, and run both queries with zero setup — no signup, no server, no configuration. It makes "persist your graph" literal and inspectable, and it plays to exactly what Relate is: an embedded, in-process engine. In-memory mode would disappear when the process exits; a single file is the clearest artifact both in the repo and in the demo video.
+- **Why this mode:** judges can clone the repo, open the graph with the Relate CLI, Python client or MCP, and run both queries with zero setup — no signup, no database server, no configuration. It makes "persist your graph" literal and inspectable, and it plays to exactly what Relate is: an embedded, in-process engine. In-memory mode would disappear when the process exits; a single file is the clearest artifact both in the repo and in the demo video.
 - **What the graph models:** `Task`, `Run`, `Step`, `Agent`, `Evidence` and `Decision` nodes, connected by `HAS_RUN`, `HAS_STEP`, `PERFORMED`, `READ`, `PRODUCED`, `SUPERSEDES`, `BASED_ON`, and `USED_DECISION` relationships. Fifteen nodes and twenty typed relationships form the seeded scenario.
 
 Relate executes Cypher in-process through its Rust engine via PyO3. Python is only the caller: there is no network hop, no daemon, no database to operate.
+
+| Relate capability | How Ward uses it |
+|---|---|
+| Single-file persistent store | `ward.rl` is committed; clone and query with no provisioning |
+| Cypher | `SUPERSEDES` named-path traversal for the guard; backward `USED_DECISION` / `BASED_ON` traversal for the trace |
+| Python DB-API 2.0 | `relate.connect(...).execute(...)`; no ORM or query builder |
+| Read-only connections | every `check` and `trace` opens the store `read_only=True` |
+| Constraints / indexes | five named uniqueness constraints created by `build_store.py` |
+| CLI, Python client, MCP | the committed `.rl` is inspectable through all three; no export step |
 
 ---
 
@@ -173,7 +202,10 @@ python -m ward trace step-3                                  # provenance chain
 python demo/run_baseline.py && python demo/run_ward.py       # 410 vs 200
 ```
 
-Direct inspection — no setup, no server:
+Or run the whole 410 → 200 sequence with one command: `python demo/run_all.py`
+(it starts and stops the local stub for you).
+
+Direct inspection — no setup, no database server:
 
 ```bash
 relate --database ward.rl --read-only --mode table \
@@ -184,9 +216,9 @@ relate --database ward.rl --read-only --mode table \
 
 ## How Ward differs from similar projects
 
-> Memory Dial lets you toggle which memories an agent sees. Memory PR catches memory loss at a git merge. Agent Trail shows who changed what. **Ward is the only one where the same graph both stops an agent from acting on stale information and reconstructs why it failed when something still slips through — a guard and a forensic trace, sharing one schema.**
+> Memory Dial lets you toggle which memories an agent sees. Memory PR catches memory loss at a git merge. Agent Trail shows who changed what. **Ward's bet is narrower and sharper: the same graph should both stop an agent from acting on stale information and reconstruct why it failed when something still slips through — a guard and a forensic trace, one schema.**
 
-This is a structural claim, not a slogan: no other submission closes both loops on one graph.
+That pairing is the project. The closest adjacent entry, Supersede, is revision-aware memory; Ward adds an action-time guard and a post-failure derivation trace over the same typed relationships.
 
 ---
 
@@ -201,6 +233,10 @@ This is a structural claim, not a slogan: no other submission closes both loops 
 ## Documentation
 
 [Canonical architecture](docs/architecture/00-canonical-architecture.md) &nbsp;·&nbsp; [Master plan](docs/ops/00-master-plan.md) &nbsp;·&nbsp; [Final idea document](docs/process/07-final-idea-document.md) &nbsp;·&nbsp; [PROV-DM foundations](docs/research/08-prov-and-graph-foundations.md) &nbsp;·&nbsp; [Devpost draft](docs/devpost.md) &nbsp;·&nbsp; [Prompts used with Relate](prompts/prompts_used.md) &nbsp;·&nbsp; [Full docs index](docs/README.md)
+
+## AI assistance
+
+AI coding tools (Codebuff) were used to help implement the code, write the documentation, and produce the launch video. The shipped runtime has **no LLM and no API-key dependency**: `check` and `trace` are deterministic Cypher traversals over `ward.rl`, so the same input produces the same output on every run. The demo's terminal output is real output from these commands.
 
 ## License
 

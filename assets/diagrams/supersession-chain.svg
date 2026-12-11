@@ -28,7 +28,7 @@
     <circle cx="260" cy="180" r="8" fill="#22D3EE"/>
     <text x="218" y="216">2026-11-01</text>
     <circle cx="800" cy="180" r="8" fill="#22D3EE"/>
-    <text x="758" y="216">2026-11-15</text>
+    <text x="758" y="216">2026-12-02</text>
     <circle cx="1340" cy="180" r="8" fill="#F87171"/>
     <text x="1298" y="216">2026-12-02</text>
   </g>
@@ -44,7 +44,7 @@
 
   <!-- Nov 15 -->
   <rect x="610" y="260" width="380" height="200" rx="16" fill="#101827" stroke="#34D399" stroke-width="2"/>
-  <text x="638" y="300" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">SESSION A.2 · NOV 15</text>
+  <text x="638" y="300" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">SESSION C · DEC 2</text>
   <rect x="638" y="324" width="324" height="54" rx="10" fill="#12332A" stroke="#34D399" stroke-width="2"/>
   <text x="658" y="359" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="19">reads ev-2 · v2 changelog</text>
   <text x="638" y="414" fill="#F8FAFC" font-family="Consolas, monospace" font-size="24">dec-2</text>
@@ -55,15 +55,15 @@
   <rect x="1120" y="260" width="380" height="200" rx="16" fill="#101827" stroke="#F87171" stroke-width="2"/>
   <text x="1148" y="300" fill="#FCA5A5" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">SESSION B · DEC 2</text>
   <text x="1148" y="348" fill="#F8FAFC" font-family="Consolas, monospace" font-size="24">step-3</text>
-  <text x="1220" y="348" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="18">write-payment-call</text>
+  <text x="1240" y="348" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="18">write-payment-call</text>
   <text x="1148" y="390" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="17">flat file still says dec-1 is current</text>
   <rect x="1148" y="408" width="260" height="38" rx="8" fill="#3B1418" stroke="#F87171" stroke-width="1.5"/>
   <text x="1168" y="434" fill="#FCA5A5" font-family="Consolas, monospace" font-size="18">HTTP 410 Gone</text>
 
-  <!-- supersedes arrow -->
-  <path d="M990 350 L620 350" stroke="#22D3EE" stroke-width="4" marker-end="url(#ar)"/>
-  <rect x="744" y="316" width="150" height="32" rx="8" fill="#0B1224"/>
-  <text x="756" y="339" fill="#67E8F9" font-family="Consolas, monospace" font-size="17">SUPERSEDES</text>
+  <!-- supersedes arrow: in the gap between dec-2 and dec-1 -->
+  <path d="M610 350 L480 350" stroke="#22D3EE" stroke-width="4" marker-end="url(#ar)"/>
+  <rect x="486" y="316" width="118" height="28" rx="8" fill="#0B1224"/>
+  <text x="494" y="336" fill="#67E8F9" font-family="Consolas, monospace" font-size="14">SUPERSEDES</text>
 
   <!-- stale reliance -->
   <path d="M1120 470 C960 560 700 560 480 470" stroke="#F87171" stroke-width="3" stroke-dasharray="9 7" marker-end="url(#arRed)"/>
