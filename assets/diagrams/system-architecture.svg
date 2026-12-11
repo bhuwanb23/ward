@@ -14,7 +14,7 @@
   <rect width="1600" height="900" fill="url(#grid)" opacity="0.5"/>
 
   <text x="70" y="66" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="18" letter-spacing="5">SYSTEM OVERVIEW</text>
-  <text x="70" y="112" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700">Three layers. One file. No server.</text>
+  <text x="70" y="112" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700">Three layers. One file. No database server.</text>
 
   <!-- CLI layer -->
   <rect x="140" y="156" width="1120" height="150" rx="18" fill="#101827" stroke="#22D3EE" stroke-width="2"/>
@@ -56,7 +56,7 @@
 
   <!-- right badges -->
   <rect x="1300" y="180" width="230" height="86" rx="14" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
-  <text x="1326" y="222" fill="#22D3EE" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700">NO SERVER</text>
+  <text x="1326" y="222" fill="#22D3EE" font-family="Segoe UI, Arial, sans-serif" font-size="24" font-weight="700">NO DB SERVER</text>
   <text x="1326" y="250" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="16">embedded library</text>
 
   <rect x="1300" y="300" width="230" height="86" rx="14" fill="#0D1526" stroke="#26354F" stroke-width="2"/>

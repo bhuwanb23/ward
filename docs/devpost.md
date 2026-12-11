@@ -11,10 +11,10 @@
 ## 1. Project name
 
 ~~~
-Ward
+Ward — the graph knew, the flat file didn't
 ~~~
 
-*Maximum: 60 characters.*
+*46 characters. Maximum: 60.*
 
 ---
 
@@ -172,7 +172,9 @@ Ward is a Python CLI over an embedded Relate property graph.
 | **Persistence** | `ward.rl` | A committed, single-file Relate store |
 | **Demo environment** | Python stub API | `/api/v1/charge` returns 410; `/api/v2/charge` returns 200 |
 
-There is no database server to provision, no network hop between Ward and the graph, and no daemon to operate. Relate executes the work in-process.
+There is no database server to provision, no network hop between Ward and the graph, and no daemon to operate. Relate executes the work in-process. The only optional process is the local payment stub used to produce the 410/200 demo; it is a demo fixture, not part of the graph path.
+
+AI coding tools (Codebuff) assisted with implementation, documentation, and video production. The shipped runtime has no LLM and no API-key dependency: both operations are deterministic Cypher traversals.
 
 ## Graph schema
 
@@ -310,7 +312,7 @@ Ward declares Relate mode as **Single file**.
 | Persistent store | `ward.rl` at the repository root |
 | Deployment | Embedded, in-process RelateDB |
 | Judge setup | Clone the repository and query the committed store |
-| Server required | No |
+| Database server required | No |
 | Account required | No |
 | Graph inspectable without Ward | Yes — through Relate CLI, Python, or MCP |
 
@@ -421,7 +423,7 @@ Relate permits one writable process per store. Ward is consequently designed aro
 | **Visible provenance gaps** | `dec-3` is reported as `UNVERIFIABLE` instead of disappearing or being assumed grounded. |
 | **Supersession awareness during tracing** | `ward trace step-3` notes that the decision originally used has since been superseded. |
 | **Deterministic, reproducible store** | Fixed IDs and `MERGE` writes preserve the seeded graph across rebuilds. |
-| **Zero-server inspection** | Judges can clone `ward.rl` and query it with the Relate CLI, Python client, or MCP. |
+| **Zero-database-server inspection** | Judges can clone `ward.rl` and query it with the Relate CLI, Python client, or MCP. |
 
 The strongest result is the pairing:
 
@@ -548,7 +550,7 @@ ward.rl
 ### Why did you choose this mode?
 
 ~~~
-Single file, so judges can clone the repository, open ward.rl with the Relate CLI, Python client or MCP, and run both Ward operations with zero setup — no signup, no server, and no hosted workspace.
+Single file, so judges can clone the repository, open ward.rl with the Relate CLI, Python client or MCP, and run both Ward operations with zero setup — no signup, no database server, and no hosted workspace.
 
 It makes “persist your graph” literal and inspectable: the exact graph used in the demo is committed to the repository. This mode also fits Relate's embedded, in-process design, while avoiding the main limitation of in-memory mode: the graph would disappear when the process exits.
 ~~~
@@ -562,6 +564,9 @@ git clone https://github.com/bhuwanb23/ward.git
 cd ward
 
 python -m pip install -r requirements.txt
+
+# One-command 410 -> 200 demo (starts and stops the local stub)
+python demo/run_all.py
 
 # Pre-action guard
 python -m ward check dec-1
@@ -584,14 +589,29 @@ relate --database ward.rl --read-only --mode table \
 
 ---
 
+## 13. AI tools and paid services
+
+~~~
+AI coding tools: Codebuff was used for implementation, documentation, and video production.
+
+Runtime AI: none. Ward has no LLM, no model API, and no API key. `ward check` and `ward trace` are deterministic Cypher traversals over the committed `ward.rl` store, so the same input produces the same output.
+
+Paid services: none. The payment API in the demo is a local Python stub; Relate is embedded and runs in-process. No hosted database, cloud account, or paid API is required to run or inspect Ward.
+
+The 90-second video is a produced motion-graphics edit built from real terminal output, not a single-take screen recording. The commands and values shown are reproducible from the repository.
+~~~
+
+---
+
 ## Submission checklist — do not paste
 
 - [ ] Paste each fenced block into its matching Devpost field.
-- [ ] Upload `brag-output/brag.mp4`.
+- [ ] Upload `brag-output/brag.mp4` as the project video. If Devpost requires a hosted URL, upload the same file to YouTube or Vimeo as unlisted and use that link; the GitHub MP4 is the fallback.
 - [ ] Set a cover image, such as `brag-output/brag.jpg` or `assets/brand/og-card.png`.
 - [ ] Paste the public repository URL: https://github.com/bhuwanb23/ward
 - [ ] Confirm the GitHub topics include `relate` and `relate-neo4j-hackathon`.
 - [ ] Confirm Relate mode is **Single file** and the store path is **`ward.rl`**.
+- [ ] Paste the AI tools / paid services disclosure from section 13.
 - [ ] Submit before **December 11, 6:00 PM PST**.
 - [ ] Save the Devpost confirmation.
 

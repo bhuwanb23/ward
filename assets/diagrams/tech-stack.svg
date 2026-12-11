@@ -49,6 +49,6 @@
 
   <rect x="70" y="772" width="1460" height="70" rx="14" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
   <text x="98" y="816" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="20">
-    Core path: relate-db + Python stdlib only. No framework. No server. No daemon. No network hop.
+    Core path: relate-db + Python stdlib only. No framework. No DB server. No daemon. No network hop.
   </text>
 </svg>
