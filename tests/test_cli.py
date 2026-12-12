@@ -1,5 +1,6 @@
 """CLI contract tests — exit codes and the three check states."""
 
+import json
 import subprocess
 import sys
 from pathlib import Path
@@ -38,3 +39,48 @@ def test_cli_trace_unverifiable():
     result = run("trace", "step-4")
     assert result.returncode == 0
     assert "UNVERIFIABLE" in result.stdout
+
+
+def test_cli_trace_at_before_supersession():
+    result = run("trace", "step-3", "--at", "2026-11-20")
+    assert result.returncode == 0
+    assert "CURRENT_AT_TIME" in result.stdout
+    assert "2026-11-20" in result.stdout
+
+
+def test_cli_trace_at_after_supersession():
+    result = run("trace", "step-3", "--at", "2026-12-03")
+    assert result.returncode == 0
+    assert "STALE_AT_TIME" in result.stdout
+    assert "dec-2" in result.stdout
+
+
+def test_cli_trace_rejects_invalid_at_date():
+    result = run("trace", "step-3", "--at", "not-a-date")
+    assert result.returncode == 1
+    assert "invalid --at date" in result.stderr.lower()
+
+
+def test_cli_check_json_contract():
+    result = run("check", "dec-1", "--json")
+    assert result.returncode == 0
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "STALE"
+    assert payload["action"] == "redirect"
+    assert payload["current_decision"] == "dec-2"
+
+
+def test_cli_check_json_not_found_uses_exit_code_2():
+    result = run("check", "dec-999", "--json")
+    assert result.returncode == 2
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "NOT_FOUND"
+    assert payload["action"] == "stop"
+
+
+def test_cli_trace_json_includes_temporal_view():
+    result = run("trace", "step-3", "--json", "--at", "2026-11-20")
+    assert result.returncode == 0
+    payload = json.loads(result.stdout)
+    assert payload["summary"]["at"] == "2026-11-20"
+    assert payload["decisions"][0]["temporal"]["status"] == "CURRENT_AT_TIME"

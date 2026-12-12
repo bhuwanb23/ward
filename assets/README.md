@@ -1,6 +1,6 @@
 # Ward visual assets
 
-Fourteen original designs, each authored as an editable SVG and rasterized to a 2× PNG with headless Chrome. Every visual is generated from the locked architecture and real implementation data (15 nodes, 20 relationships, 410→200, three check states) — nothing is decorative stock art.
+Fifteen original designs, each authored as an editable SVG and rasterized to a 2× PNG with headless Chrome. Every visual is generated from the locked architecture and real implementation data (15 nodes, 20 relationships, 410→200, three check states) — nothing is decorative stock art.
 
 ## Brand
 
@@ -25,6 +25,7 @@ Fourteen original designs, each authored as an editable SVG and rasterized to a 
 | `diagrams/tech-stack.svg` / `.png` | Locked stack, core deps vs conditional stretch |
 | `diagrams/rubric-impact.svg` / `.png` | Official judging weights and the 55-point graph/reproducibility core |
 | `diagrams/impact-metrics.svg` / `.png` | 15 nodes, 20 edges, 3 states, 410→200, 90s demo, reproducible clone path |
+| `diagrams/temporal-trace.svg` / `.png` | `--at` verdicts: justified at one date, stale at another |
 
 ## Regenerating a PNG
 

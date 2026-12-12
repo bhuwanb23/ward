@@ -27,6 +27,7 @@ OPTIONAL MATCH (a:Agent)-[:PERFORMED]->(origin_step)
 OPTIONAL MATCH (d)-[:BASED_ON]->(direct_ev:Evidence)
 RETURN d.id AS decision,
        d.summary AS what_was_decided,
+       d.made_at AS decision_made_at,
        a.name AS decided_by,
        coalesce(direct_ev.id, e.id) AS evidence_id,
        coalesce(direct_ev.summary, e.summary) AS evidence_summary,
@@ -37,6 +38,64 @@ RETURN d.id AS decision,
        e.id AS read_evidence_id,
        direct_ev.id AS based_on_evidence_id
 """
+
+
+TEMPORAL_QUERY = """
+MATCH path = (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(newer:Decision)
+WHERE newer.made_at <= $at
+RETURN newer.id AS id,
+       newer.made_at AS made_at,
+       newer.summary AS summary,
+       length(path) AS hops
+ORDER BY newer.made_at DESC, hops ASC
+"""
+
+
+def _temporal_status(conn, decision_id, made_at, at):
+    """Classify a decision as of ``at`` (YYYY-MM-DD), not as of today.
+
+    CURRENT_AT_TIME means it was the head on that date. STALE_AT_TIME means a
+    newer decision already existed. NOT_YET_MADE means the decision itself did
+    not exist yet, so the step could not have used it on that date.
+    """
+    if made_at and made_at > at:
+        return {
+            "at": at,
+            "status": "NOT_YET_MADE",
+            "current_decision": None,
+            "current_made_at": None,
+            "superseded_by": None,
+            "superseded_at": None,
+            "hops_behind": None,
+        }
+
+    rows = list(
+        conn.execute(
+            TEMPORAL_QUERY,
+            {"decision_id": decision_id, "at": at},
+        )
+    )
+    if rows:
+        current = rows[0]
+        return {
+            "at": at,
+            "status": "STALE_AT_TIME",
+            "current_decision": current["id"],
+            "current_made_at": current["made_at"],
+            "superseded_by": current["id"],
+            "superseded_at": current["made_at"],
+            "hops_behind": current["hops"],
+        }
+
+    return {
+        "at": at,
+        "status": "CURRENT_AT_TIME",
+        "current_decision": decision_id,
+        "current_made_at": made_at,
+        "superseded_by": None,
+        "superseded_at": None,
+        "hops_behind": 0,
+    }
 
 
 def get_step(conn, step_id):
@@ -54,17 +113,31 @@ def get_step(conn, step_id):
     }
 
 
-def ward_trace(conn, step_id):
-    """Return the provenance chain for ``step_id`` as a list of dicts."""
+def ward_trace(conn, step_id, at=None):
+    """Return the provenance chain for ``step_id`` as a list of dicts.
+
+    When ``at`` is supplied (YYYY-MM-DD), each row also carries a ``temporal``
+    view of whether that decision was current, stale, or not yet made on that
+    date. The default view is unchanged.
+    """
     rows = list(conn.execute(TRACE_QUERY, {"step_id": step_id}))
     results = []
     for row in rows:
         evidence_id = row["evidence_id"]
         staleness = ward_check(conn, row["decision"])
+        temporal = None
+        if at:
+            temporal = _temporal_status(
+                conn,
+                row["decision"],
+                row["decision_made_at"],
+                at,
+            )
         results.append(
             {
                 "decision": row["decision"],
                 "what_was_decided": row["what_was_decided"],
+                "decision_made_at": row["decision_made_at"],
                 "decided_by": row["decided_by"],
                 "evidence_id": evidence_id,
                 "evidence_summary": row["evidence_summary"],
@@ -80,6 +153,7 @@ def ward_trace(conn, step_id):
                     if staleness["status"] == "STALE"
                     else None
                 ),
+                "temporal": temporal,
             }
         )
     return results

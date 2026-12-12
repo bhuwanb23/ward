@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" width="1600" height="900">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0B1224"/><stop offset="1" stop-color="#070B14"/>
+    </linearGradient>
+    <pattern id="grid" width="44" height="44" patternUnits="userSpaceOnUse">
+      <path d="M44 0H0V44" fill="none" stroke="#16223A" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="1600" height="900" fill="url(#bg)"/>
+  <rect width="1600" height="900" fill="url(#grid)" opacity="0.5"/>
+
+  <text x="70" y="66" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="18" letter-spacing="5">TIME-TRAVEL TRACE</text>
+  <text x="70" y="112" fill="#F8FAFC" font-family="Segoe UI, Arial, sans-serif" font-size="40" font-weight="700">Was the agent wrong — or did the world change?</text>
+  <text x="70" y="148" fill="#94A3B8" font-family="Segoe UI, Arial, sans-serif" font-size="21">Same step. Same evidence. Two dates. Two verdicts.</text>
+
+  <!-- timeline -->
+  <line x1="100" y1="230" x2="1500" y2="230" stroke="#26354F" stroke-width="3"/>
+  <g font-family="Segoe UI, Arial, sans-serif" font-size="16" fill="#94A3B8">
+    <circle cx="220" cy="230" r="8" fill="#22D3EE"/>
+    <text x="168" y="266">2026-11-01</text>
+    <text x="168" y="288" fill="#64748B">dec-1 made</text>
+
+    <circle cx="610" cy="230" r="8" fill="#34D399"/>
+    <text x="558" y="266">2026-11-20</text>
+    <text x="558" y="288" fill="#64748B">agent acts</text>
+
+    <circle cx="1000" cy="230" r="8" fill="#FBBF24"/>
+    <text x="948" y="266">2026-12-02</text>
+    <text x="948" y="288" fill="#64748B">dec-2 supersedes</text>
+
+    <circle cx="1390" cy="230" r="8" fill="#F87171"/>
+    <text x="1338" y="266">2026-12-03</text>
+    <text x="1338" y="288" fill="#64748B">trace runs</text>
+  </g>
+
+  <!-- left verdict -->
+  <rect x="70" y="350" width="700" height="310" rx="20" fill="#0E241C" stroke="#34D399" stroke-width="2"/>
+  <text x="104" y="396" fill="#6EE7B7" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">AT 2026-11-20</text>
+  <text x="104" y="456" fill="#34D399" font-family="Segoe UI, Arial, sans-serif" font-size="42" font-weight="700">CURRENT_AT_TIME</text>
+  <text x="104" y="506" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="22">dec-1 was the head. No newer decision existed.</text>
+  <text x="104" y="540" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="22">The agent was justified when it acted.</text>
+  <rect x="104" y="578" width="632" height="48" rx="10" fill="#0B1224" stroke="#26354F" stroke-width="1.5"/>
+  <text x="124" y="609" fill="#6EE7B7" font-family="Consolas, monospace" font-size="19">ward trace step-3 --at 2026-11-20</text>
+
+  <!-- right verdict -->
+  <rect x="830" y="350" width="700" height="310" rx="20" fill="#1A1015" stroke="#F87171" stroke-width="2"/>
+  <text x="864" y="396" fill="#FCA5A5" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">AT 2026-12-03</text>
+  <text x="864" y="456" fill="#F87171" font-family="Segoe UI, Arial, sans-serif" font-size="42" font-weight="700">STALE_AT_TIME</text>
+  <text x="864" y="506" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="22">dec-2 had superseded dec-1 on 2026-12-02.</text>
+  <text x="864" y="540" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="22">The same action was stale at that date.</text>
+  <rect x="864" y="578" width="632" height="48" rx="10" fill="#0B1224" stroke="#26354F" stroke-width="1.5"/>
+  <text x="884" y="609" fill="#FCA5A5" font-family="Consolas, monospace" font-size="19">ward trace step-3 --at 2026-12-03</text>
+
+  <!-- bottom -->
+  <rect x="70" y="710" width="1460" height="120" rx="16" fill="#0D1526" stroke="#26354F" stroke-width="2"/>
+  <text x="100" y="756" fill="#67E8F9" font-family="Segoe UI, Arial, sans-serif" font-size="17" letter-spacing="3">WHY IT WORKS</text>
+  <text x="100" y="796" fill="#E2E8F0" font-family="Segoe UI, Arial, sans-serif" font-size="22">The append-only graph is the history. No second schema, no history table, no replay job.</text>
+  <text x="100" y="822" fill="#64748B" font-family="Segoe UI, Arial, sans-serif" font-size="18">A flag on the existing trace operation — not a third command.</text>
+</svg>

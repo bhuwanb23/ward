@@ -2,7 +2,7 @@
 
 <img src="assets/brand/ward-logo-primary.png" alt="Ward" width="640">
 
-**A Relate-backed staleness guard and forensic trace for multi-agent coding workflows**
+**A Relate-backed staleness guard and time-travel forensic trace for multi-agent coding workflows**
 
 `relate-db 1.5.0` &nbsp;·&nbsp; `W3C PROV-DM` &nbsp;·&nbsp; `Python 3.10+` &nbsp;·&nbsp; `MIT`
 
@@ -31,6 +31,7 @@ git clone https://github.com/bhuwanb23/ward.git && cd ward
 python -m pip install -r requirements.txt
 python -m ward check dec-1          # STALE → dec-2 (1 hop behind)
 python -m ward trace step-4         # UNVERIFIABLE — no evidence recorded
+python -m ward trace step-3 --at 2026-11-20   # CURRENT_AT_TIME — justified then
 ```
 
 Inspect the graph directly with Relate:
@@ -97,7 +98,45 @@ $ python -m ward trace step-4
       Grounding  ⚠ UNVERIFIABLE — no evidence recorded for this decision
 ```
 
+### Time-travel trace — was the agent wrong, or did the world change?
+
+A normal trace tells you what an agent believed. A **time-travel trace** tells you whether that belief was justified *when the agent acted*. The same `trace` operation takes an optional `--at YYYY-MM-DD`:
+
+```text
+$ python -m ward trace step-3 --at 2026-11-20
+      At 2026-11-20  CURRENT_AT_TIME — dec-1 was the head; no newer decision existed yet.
+
+$ python -m ward trace step-3 --at 2026-12-03
+      At 2026-12-03  STALE_AT_TIME — superseded by dec-2 on 2026-12-02.
+```
+
+This is the difference between **agent error** and **world change**. On Nov 20, `dec-1` was the correct head; the agent was justified. By Dec 3, `dec-2` had superseded it; the same action was stale. Ward also reports `NOT_YET_MADE` when the decision did not exist on the requested date. The append-only graph makes this possible without a second schema or a history table.
+
+<p align="center">
+  <img src="assets/diagrams/temporal-trace.png" alt="Time-travel trace: justified at one date, stale at another" width="100%">
+</p>
+
 The guard and the forensics are not two tools bolted together. They are two Cypher-backed operations on the same graph. The schema that makes staleness detection possible is the same schema that makes provenance reconstruction possible.
+
+## Agent contract
+
+Both operations have a `--json` mode, so an agent harness does not have to parse prose. `check` includes an explicit `action`: `proceed`, `redirect`, or `stop`.
+
+```bash
+$ python -m ward check dec-1 --json
+```
+
+```json
+{
+  "status": "STALE",
+  "decision_id": "dec-1",
+  "current_decision": "dec-2",
+  "hops_behind": 1,
+  "action": "redirect"
+}
+```
+
+`trace --json` returns the step, every decision row, and a summary. With `--at`, each row carries the same `temporal` classification shown above. The human-readable output remains the default; JSON is opt-in.
 
 ---
 
@@ -107,7 +146,7 @@ The guard and the forensics are not two tools bolted together. They are two Cyph
   <img src="assets/diagrams/prov-dm-mapping.png" alt="Ward schema mapped to W3C PROV-DM" width="100%">
 </p>
 
-The graph is not an ad-hoc schema. It is a domain-specific projection of [W3C PROV-DM](https://www.w3.org/TR/prov-dm/): `Decision` and `Evidence` are `prov:Entity`, `Step` is `prov:Activity`, `Agent` is `prov:Agent`. `SUPERSEDES` deliberately fuses `prov:wasDerivedFrom` and `prov:wasInvalidatedBy` — in a decision DAG, supersession implies invalidation. The staleness check is **DAG leaf reachability** (the zero-in-degree filter is equivalent to how Git resolves `HEAD` on a branch); the trace is a **backward derivation path** (PROV-DM §3.3.1). The store is append-only — decisions are superseded, never mutated — which is event sourcing applied to a property graph.
+The graph is not an ad-hoc schema. It is a domain-specific projection of [W3C PROV-DM](https://www.w3.org/TR/prov-dm/): `Decision` and `Evidence` are `prov:Entity`, `Step` is `prov:Activity`, `Agent` is `prov:Agent`. `SUPERSEDES` deliberately fuses `prov:wasDerivedFrom` and `prov:wasInvalidatedBy` — in a decision DAG, supersession implies invalidation. The staleness check is **DAG leaf reachability** (the zero-in-degree filter is equivalent to how Git resolves `HEAD` on a branch); the trace is a **backward derivation path** (PROV-DM §3.3.1). The store is append-only — decisions are superseded, never mutated — which is event sourcing applied to a property graph, and what makes the `--at` view possible.
 
 <p align="center">
   <img src="assets/diagrams/graph-schema.png" alt="Ward graph schema" width="100%">
@@ -172,6 +211,7 @@ Relate store  (ward.rl — single-file, append-only, one writer, read-only copie
 
 - **Staleness check:** DAG leaf reachability. Traverse reverse `SUPERSEDES` edges, then keep nodes with zero in-degree on that subgraph. `WHERE NOT (current)&lt;-[:SUPERSEDES]-(:Decision)` is the topological filter. O(depth), correct at any chain length.
 - **Provenance trace:** backward derivation-path traversal with `OPTIONAL MATCH` and `coalesce()` so a missing evidence path keeps the decision row and surfaces the gap.
+- **Time-travel trace:** `--at` filters `SUPERSEDES` edges by `made_at`, then classifies each decision as `CURRENT_AT_TIME`, `STALE_AT_TIME`, or `NOT_YET_MADE`. No history table; the append-only graph is the history.
 - **Three states:** `NOT_FOUND` is a first-class result with its own exit code — a missing ID never silently reads as `CURRENT`.
 - **Single writer, sequential sessions:** a deliberate design choice. Most real staleness bugs happen between sessions, not as a simultaneous-write race. Relate's `read_only=True` connections still allow concurrent readers.
 - **Append-only store:** decisions are superseded, never deleted. Full history remains queryable, which is what makes forensic trace possible at any point in time.
@@ -218,7 +258,7 @@ relate --database ward.rl --read-only --mode table \
 
 > Memory Dial lets you toggle which memories an agent sees. Memory PR catches memory loss at a git merge. Agent Trail shows who changed what. **Ward's bet is narrower and sharper: the same graph should both stop an agent from acting on stale information and reconstruct why it failed when something still slips through — a guard and a forensic trace, one schema.**
 
-That pairing is the project. The closest adjacent entry, Supersede, is revision-aware memory; Ward adds an action-time guard and a post-failure derivation trace over the same typed relationships.
+That pairing is the project. The closest adjacent entry, Supersede, is revision-aware memory; Ward adds an action-time guard, a post-failure derivation trace, and a time-travel view over the same typed relationships. The question it answers — *was the agent wrong, or did the world change after it acted?* — is the one incident reviews actually need.
 
 ---
 

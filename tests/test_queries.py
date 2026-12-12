@@ -42,18 +42,21 @@ def test_check_reports_stale_with_current_head(conn):
     assert result["status"] == "STALE"
     assert result["current_decision"] == "dec-2"
     assert result["hops_behind"] == 1
+    assert result["action"] == "redirect"
     assert "v2" in result["current_summary"]
 
 
 def test_check_reports_current_decision(conn):
     result = ward_check(conn, "dec-2")
     assert result["status"] == "CURRENT"
+    assert result["action"] == "proceed"
     assert "v2" in result["summary"]
 
 
 def test_check_reports_not_found_for_unknown_id(conn):
     result = ward_check(conn, "dec-999")
     assert result["status"] == "NOT_FOUND"
+    assert result["action"] == "stop"
     assert "not found" in result["message"].lower()
 
 
@@ -79,6 +82,28 @@ def test_trace_flags_unverifiable_decision(conn):
     assert item["decision"] == "dec-3"
     assert item["evidence_id"] is None
     assert item["unverifiable"] is True
+
+
+def test_trace_at_before_supersession_marks_current(conn):
+    result = ward_trace(conn, "step-3", at="2026-11-20")
+    temporal = result[0]["temporal"]
+    assert temporal["status"] == "CURRENT_AT_TIME"
+    assert temporal["current_decision"] == "dec-1"
+
+
+def test_trace_at_after_supersession_marks_stale(conn):
+    result = ward_trace(conn, "step-3", at="2026-12-03")
+    temporal = result[0]["temporal"]
+    assert temporal["status"] == "STALE_AT_TIME"
+    assert temporal["current_decision"] == "dec-2"
+    assert temporal["superseded_at"] == "2026-12-02"
+
+
+def test_trace_at_before_decision_marks_not_yet_made(conn):
+    result = ward_trace(conn, "step-3", at="2026-10-01")
+    temporal = result[0]["temporal"]
+    assert temporal["status"] == "NOT_YET_MADE"
+    assert temporal["current_decision"] is None
 
 
 def test_trace_unknown_step_returns_empty_list(conn):

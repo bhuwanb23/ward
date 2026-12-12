@@ -1,14 +1,16 @@
 """CLI router for the two locked Ward operations, plus the optional viz helper.
 
     python -m ward check <decision_id> [--verbose]
-    python -m ward trace <step_id> [--verbose]
+    python -m ward trace <step_id> [--verbose] [--at YYYY-MM-DD]
     python -m ward check --list
     python -m ward viz
 
 Exit codes: 0 success, 1 usage/runtime/store error, 2 entity not found.
 """
 
+import json
 import sys
+from datetime import date
 from pathlib import Path
 
 import relate
@@ -28,12 +30,16 @@ Commands:
 
 Options:
   --verbose             Show traversal / provenance detail
+  --json                Emit a machine-readable JSON result
+  --at YYYY-MM-DD       Trace decisions as they stood on that date (trace only)
   --store PATH          Use an alternate store (default: ward.rl)
   --help                Show this help
 
 Examples:
   python -m ward check dec-1
-  python -m ward trace step-3"""
+  python -m ward check dec-1 --json
+  python -m ward trace step-3
+  python -m ward trace step-3 --at 2026-11-20"""
 
 
 def _reconfigure_streams():
@@ -109,7 +115,10 @@ def _open_store(store):
     return conn, 0
 
 
-def _render_list(rows):
+def _render_list(rows, json_output=False):
+    if json_output:
+        print(json.dumps({"decisions": rows}, indent=2, ensure_ascii=False))
+        return
     if not rows:
         print("No decisions found in store.")
         return
@@ -146,9 +155,13 @@ def _render_check_verbose(result):
     )
 
 
-def _render_check(result, verbose=False):
+def _render_check(result, verbose=False, json_output=False):
     status = result["status"]
     decision_id = result["decision_id"]
+
+    if json_output:
+        print(json.dumps(result, indent=2, ensure_ascii=False))
+        return 2 if status == "NOT_FOUND" else 0
 
     if status == "NOT_FOUND":
         print(f"ERROR: {result['message']}", file=sys.stderr)
@@ -180,7 +193,7 @@ def _render_check(result, verbose=False):
     return 0
 
 
-def _render_trace_row(index, row):
+def _render_trace_row(index, row, at=None):
     print(f"  [{index}] Decision   {row['decision']}")
     print(f"      Summary    {row['what_was_decided']}")
 
@@ -205,11 +218,36 @@ def _render_trace_row(index, row):
         print("      Grounding  ⚠ UNVERIFIABLE — no evidence recorded for this decision")
 
     if row["superseded_by"]:
-        print(
-            f"      ⚠ NOTE: {row['decision']} has since been superseded by "
-            f"{row['superseded_by']}"
-        )
-        print("               This step acted on a decision that is now stale.")
+        if at:
+            print(
+                f"      ⚠ NOTE: as of today, {row['decision']} is superseded by "
+                f"{row['superseded_by']}."
+            )
+        else:
+            print(
+                f"      ⚠ NOTE: {row['decision']} has since been superseded by "
+                f"{row['superseded_by']}"
+            )
+            print("               This step acted on a decision that is now stale.")
+
+    temporal = row.get("temporal")
+    if temporal:
+        status = temporal["status"]
+        if status == "CURRENT_AT_TIME":
+            print(
+                f"      At {temporal['at']}  CURRENT_AT_TIME — "
+                f"{row['decision']} was the head; no newer decision existed yet."
+            )
+        elif status == "STALE_AT_TIME":
+            print(
+                f"      At {temporal['at']}  STALE_AT_TIME — superseded by "
+                f"{temporal['current_decision']} on {temporal['superseded_at']}."
+            )
+        else:
+            print(
+                f"      At {temporal['at']}  NOT_YET_MADE — "
+                f"{row['decision']} was made on {row['decision_made_at']}."
+            )
 
 
 def _render_trace_verbose(step, rows):
@@ -254,29 +292,62 @@ def _render_trace_verbose(step, rows):
             print("    BASED_ON edge:   —")
 
 
-def _render_trace(step, rows, verbose=False):
+def _render_trace(step, rows, verbose=False, at=None, json_output=False):
     header = f"Provenance trace for {step['id']}"
     if step["name"]:
         header += f" ({step['name']})"
 
     unverifiable = sum(1 for row in rows if row["unverifiable"])
 
+    if json_output:
+        payload = {
+            "step": step,
+            "decisions": rows,
+            "summary": {
+                "decisions": len(rows),
+                "unverifiable": unverifiable,
+                "at": at,
+            },
+        }
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
+        return 0
+
     print(SEPARATOR)
     print(header)
     print(SEPARATOR)
+    if at:
+        print(f"Temporal view: {at} (decision state on that date)")
     print()
 
     if not rows:
         print("  No decisions used by this step.")
     else:
         for index, row in enumerate(rows, start=1):
-            _render_trace_row(index, row)
+            _render_trace_row(index, row, at=at)
             if index != len(rows):
                 print()
 
     print()
     print(SEPARATOR)
     print(f"{len(rows)} decision(s) traced. {unverifiable} unverifiable.")
+
+    if at:
+        current = sum(
+            1 for row in rows
+            if row.get("temporal", {}).get("status") == "CURRENT_AT_TIME"
+        )
+        stale = sum(
+            1 for row in rows
+            if row.get("temporal", {}).get("status") == "STALE_AT_TIME"
+        )
+        future = sum(
+            1 for row in rows
+            if row.get("temporal", {}).get("status") == "NOT_YET_MADE"
+        )
+        print(
+            f"At {at}: {current} current, {stale} stale, "
+            f"{future} not yet made."
+        )
 
     if unverifiable:
         print()
@@ -302,6 +373,28 @@ def main(argv=None):
         verbose = True
         args = [arg for arg in args if arg != "--verbose"]
 
+    json_output = False
+    if "--json" in args:
+        json_output = True
+        args = [arg for arg in args if arg != "--json"]
+
+    at = None
+    if "--at" in args:
+        index = args.index("--at")
+        if index + 1 >= len(args):
+            print("ERROR: --at requires a date in YYYY-MM-DD form", file=sys.stderr)
+            return 1
+        at = args[index + 1]
+        try:
+            date.fromisoformat(at)
+        except ValueError:
+            print(
+                f"ERROR: invalid --at date '{at}'. Use YYYY-MM-DD.",
+                file=sys.stderr,
+            )
+            return 1
+        del args[index : index + 2]
+
     if "--help" in args or "-h" in args:
         _print_usage(sys.stdout)
         return 0
@@ -326,14 +419,23 @@ def main(argv=None):
             print("ERROR: viz takes no id.", file=sys.stderr)
             _print_usage(sys.stderr)
             return 1
+        if at:
+            print("ERROR: --at is only supported by trace.", file=sys.stderr)
+            return 1
+        if json_output:
+            print("ERROR: --json is not supported by viz.", file=sys.stderr)
+            return 1
         return _run_viz(store)
 
     if command == "check" and len(args) == 2 and args[1] == "--list":
+        if at:
+            print("ERROR: --at is only supported by trace.", file=sys.stderr)
+            return 1
         conn, code = _open_store(store)
         if conn is None:
             return code
         try:
-            _render_list(list_decisions(conn))
+            _render_list(list_decisions(conn), json_output=json_output)
             return 0
         except Exception as exc:
             print(f"ERROR: {exc}", file=sys.stderr)
@@ -357,15 +459,37 @@ def main(argv=None):
 
     try:
         if command == "check":
-            return _render_check(ward_check(conn, identifier), verbose=verbose)
+            if at:
+                print("ERROR: --at is only supported by trace.", file=sys.stderr)
+                return 1
+            return _render_check(
+                ward_check(conn, identifier),
+                verbose=verbose,
+                json_output=json_output,
+            )
 
         step = get_step(conn, identifier)
         if step is None:
-            print(f"ERROR: Step '{identifier}' not found in store.", file=sys.stderr)
-            print("Expected a Step ID such as step-3.", file=sys.stderr)
+            if json_output:
+                print(
+                    json.dumps(
+                        {"error": f"Step '{identifier}' not found in store."},
+                        ensure_ascii=False,
+                    ),
+                    file=sys.stderr,
+                )
+            else:
+                print(f"ERROR: Step '{identifier}' not found in store.", file=sys.stderr)
+                print("Expected a Step ID such as step-3.", file=sys.stderr)
             return 2
 
-        _render_trace(step, ward_trace(conn, identifier), verbose=verbose)
+        _render_trace(
+            step,
+            ward_trace(conn, identifier, at=at),
+            verbose=verbose,
+            at=at,
+            json_output=json_output,
+        )
         return 0
     except Exception as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

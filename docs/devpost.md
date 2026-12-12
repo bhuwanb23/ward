@@ -14,14 +14,14 @@
 Ward — the graph knew, the flat file didn't
 ~~~
 
-*46 characters. Maximum: 60.*
+*43 characters. Maximum: 60.*
 
 ---
 
 ## 2. Tagline / elevator pitch
 
 ~~~
-A Relate-backed guard that stops coding agents acting on superseded decisions — and a forensic trace that reconstructs why when something still breaks.
+A Relate-backed guard that stops coding agents acting on superseded decisions — and a forensic trace that shows what they believed, why, and whether they were justified at the time.
 ~~~
 
 ---
@@ -81,7 +81,9 @@ Ward is a two-operation graph guard over a single persistent Relate store.
 | **`ward check <decision_id>`** | Before an agent relies on a decision | “Is this decision still current?” | `STALE`, `CURRENT`, or `NOT_FOUND` |
 | **`ward trace <step_id>`** | After a step completes or fails | “What did this step believe, and why?” | Decisions, producing steps, agents, evidence, and grounding status |
 
-The same schema supports both operations. One query prevents an outdated action; the other reconstructs provenance when an action has already happened.
+The same schema supports both operations. One query prevents an outdated action; the other reconstructs provenance when an action has already happened. `ward trace` also accepts `--at YYYY-MM-DD` to evaluate the same chain as of a past date.
+
+Both operations support `--json` for agent harnesses. `ward check --json` includes an explicit `action` field: `proceed`, `redirect`, or `stop`.
 
 ## `ward check` — the pre-action guard
 
@@ -134,6 +136,20 @@ $ python -m ward trace step-4
 ```
 
 Most provenance views show what a system knows. Ward also exposes what it cannot verify.
+
+## `ward trace --at` — time-travel provenance
+
+The same trace can be evaluated **as of a date**, not just as of today. This answers the question incident reviews actually need: *was the agent wrong, or did the world change after it acted?*
+
+```text
+$ python -m ward trace step-3 --at 2026-11-20
+      At 2026-11-20  CURRENT_AT_TIME — dec-1 was the head; no newer decision existed yet.
+
+$ python -m ward trace step-3 --at 2026-12-03
+      At 2026-12-03  STALE_AT_TIME — superseded by dec-2 on 2026-12-02.
+```
+
+On Nov 20, the agent was justified: `dec-1` was the current head. By Dec 3, `dec-2` had superseded it, so the same action was stale. Ward also reports `NOT_YET_MADE` when the decision did not exist on the requested date. This is a flag on the existing `trace` operation, not a third command, and it is possible because the store is append-only.
 
 ## The live demonstration
 
@@ -422,6 +438,8 @@ Relate permits one writable process per store. Ward is consequently designed aro
 | **Explicit unknown-state handling** | `NOT_FOUND` has a distinct result, stream, and exit code — it cannot be confused with `CURRENT`. |
 | **Visible provenance gaps** | `dec-3` is reported as `UNVERIFIABLE` instead of disappearing or being assumed grounded. |
 | **Supersession awareness during tracing** | `ward trace step-3` notes that the decision originally used has since been superseded. |
+| **Time-travel provenance** | `ward trace step-3 --at 2026-11-20` reports `CURRENT_AT_TIME`; `--at 2026-12-03` reports `STALE_AT_TIME`. This separates agent error from world change. |
+| **Machine-readable agent contract** | `ward check dec-1 --json` returns `status`, `current_decision`, `hops_behind`, and `action: redirect`; no prose parsing required. |
 | **Deterministic, reproducible store** | Fixed IDs and `MERGE` writes preserve the seeded graph across rebuilds. |
 | **Zero-database-server inspection** | Judges can clone `ward.rl` and query it with the Relate CLI, Python client, or MCP. |
 
@@ -457,6 +475,7 @@ Most importantly, the demo result is reproducible from a fresh clone. The termin
 | **Facts are not enough** | A decision log can state a fact without expressing that the fact was replaced. |
 | **Supersession should be queryable** | Once “replaced by” is an edge, staleness becomes a graph traversal rather than a manual file edit. |
 | **Append-only history enables forensics** | Superseding instead of mutating preserves the evidence needed to reconstruct past beliefs. |
+| **Time is part of provenance** | `--at` shows whether a decision was current when the step acted. The same evidence can be justified at one date and stale at another. |
 | **Missing data should be represented explicitly** | `UNVERIFIABLE` is more useful and honest than silently omitting an ungrounded decision. |
 | **Determinism builds trust** | Fixed IDs and idempotent writes let judges rebuild and verify the same graph. |
 | **Embedded storage changes reproducibility** | A committed `.rl` file can be cloned, inspected, and queried without hosting or accounts. |
@@ -478,6 +497,17 @@ current(dec-1)      = dec-2
 hops_behind(dec-1)  = 1
 grounded(dec-3)     = false
 ```
+
+### The same action can be right, then wrong
+
+A trace without time can accidentally blame the agent for a decision that was correct when it acted. Ward's `--at` view makes the distinction explicit:
+
+```text
+At 2026-11-20:  dec-1 was current. The agent was justified.
+At 2026-12-03:  dec-2 had superseded dec-1. The same action was stale.
+```
+
+That is the difference between an agent error and a world change. It is also why the store is append-only: the history is not a log bolted onto the graph; it is the graph.
 
 ### Provenance is strongest when it admits uncertainty
 
@@ -572,6 +602,9 @@ python demo/run_all.py
 python -m ward check dec-1
 # STALE dec-1 → dec-2 (1 hop behind)
 
+python -m ward check dec-1 --json
+# {"status": "STALE", ..., "action": "redirect"}
+
 python -m ward check dec-2
 # CURRENT dec-2
 
@@ -581,6 +614,13 @@ python -m ward trace step-3
 
 python -m ward trace step-4
 # UNVERIFIABLE — no evidence recorded for dec-3
+
+# Time-travel view: was the agent justified when it acted?
+python -m ward trace step-3 --at 2026-11-20
+# CURRENT_AT_TIME — dec-1 was the head on that date
+
+python -m ward trace step-3 --at 2026-12-03
+# STALE_AT_TIME — dec-2 had superseded it on 2026-12-02
 
 # Inspect the committed Relate store directly
 relate --database ward.rl --read-only --mode table \

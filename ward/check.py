@@ -49,6 +49,7 @@ def ward_check(conn, decision_id):
             "status": "NOT_FOUND",
             "decision_id": decision_id,
             "message": f"Decision '{decision_id}' not found in store.",
+            "action": "stop",
         }
 
     node = exists[0]
@@ -67,6 +68,7 @@ def ward_check(conn, decision_id):
             "current_summary": row["current_summary"],
             "current_made_at": row["current_made_at"],
             "hops_behind": row["hops_behind"],
+            "action": "redirect",
         }
 
     return {
@@ -75,4 +77,5 @@ def ward_check(conn, decision_id):
         "summary": node["summary"],
         "decision_status": node["status"],
         "decision_made_at": node["made_at"],
+        "action": "proceed",
     }
