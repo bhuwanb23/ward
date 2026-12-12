@@ -104,8 +104,8 @@ Both operations support `--json` for agent harnesses; `action` is one of `procee
 | Decision | Call |
 |---|---|
 | Single-writer constraint | Relate allows one writable process per store. Sessions are **sequential**, never concurrent. Frame honestly as a design choice: "Session A finishes, Session B starts later and inherits stale state" — the realistic bug, not a race condition. Say this explicitly in the README. |
-| MCP wiring | **Stretch tier 2 — Day 4 only**, after stretch tier 1 is resolved (shipped or cut). Embedded Python is the committed baseline. Rules accept CLI, embedded use, WASM, MCP, Bolt or HTTP — embedded use alone satisfies "meaningful use of Relate". |
-| Build order | schema → queries → scripted two-session demo → stretch tier 1 (viz) → stretch tier 2 (MCP). |
+| MCP wiring | **Shipped as a read-only stdio server** in `ward/mcp_server.py`. It exposes `ward_check` and `ward_trace` as tools, not a third operation. Embedded Python remains the core baseline. Rules accept CLI, embedded use, WASM, MCP, Bolt or HTTP — embedded use alone satisfies "meaningful use of Relate". |
+| Build order | schema → queries → scripted two-session demo → optional viz → read-only MCP server. |
 | Version / install | `pip install relate-db==1.5.0` |
 | API surface | DB-API 2.0–flavoured: `relate.connect(path, read_only=True)`, `execute`, `executemany`, cursors, `commit`/`rollback`, context manager. Single-file store: `relate.connect("ward.rl")`. `Node`/relationship `element_id` equals Cypher `elementId()`. |
 | `read_only=True` | ✅ **Confirmed** in the PyPI docs and across language bindings: "Load once, refuse writes and checkpoints". Use as written. |
@@ -160,7 +160,7 @@ Modest language about scope, confident language about mechanism. This is a credi
 
 - **Core (non-negotiable):** `ward check` + `ward trace` only.
 - **Stretch tier 1 — interactive HTML graph visualization, Days 2–3 only if slack exists:** `from relate.viz import to_visualization_graph` wrapping `neo4j-viz`; query `Decision` nodes + `SUPERSEDES` edges; stale red, current green; `VG.render()` → `ward_graph.html` that a judge can double-click; optional third command `python -m ward viz` clearly labeled non-core. Add `neo4j-viz` to requirements. Ships only after check/trace are working and tested; cut if it threatens the Day 3 README/prompts deadline; never appears in the video unless shots 1–6 are already clean.
-- **Stretch tier 2 — MCP skill wiring, Day 4 only:** only after tier 1 is resolved (shipped or cut).
+- **Stretch tier 2 — read-only MCP server (shipped):** `ward/mcp_server.py` exposes `ward_check` and `ward_trace` over stdio. It has no network listener and adds no dependency.
 
 ## 12. Updated repo structure
 

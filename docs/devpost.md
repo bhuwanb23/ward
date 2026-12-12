@@ -85,6 +85,8 @@ The same schema supports both operations. One query prevents an outdated action;
 
 Both operations support `--json` for agent harnesses. `ward check --json` includes an explicit `action` field: `proceed`, `redirect`, or `stop`.
 
+Ward also ships a read-only MCP server (`python -m ward.mcp_server`) that exposes `ward_check` and `ward_trace` as tools. The agent calls the tools directly; it does not shell out or parse prose.
+
 ## `ward check` — the pre-action guard
 
 Before acting, an agent asks Ward whether a cached decision is still safe to use.
@@ -183,6 +185,7 @@ Ward is a Python CLI over an embedded Relate property graph.
 | Layer | Implementation | Purpose |
 |---|---|---|
 | **Interface** | Python CLI | `ward check`, `ward trace`, and optional `ward viz` |
+| **Agent interface** | `ward/mcp_server.py` | Read-only MCP tools for `ward_check` and `ward_trace`; stdlib stdio, no listener |
 | **Core logic** | `ward/check.py`, `ward/trace.py`, `ward/cli.py` | State classification, provenance traversal, exit codes, and reporting |
 | **Query engine** | RelateDB 1.5.0 | In-process Cypher execution through Python DB-API 2.0 |
 | **Persistence** | `ward.rl` | A committed, single-file Relate store |
@@ -440,6 +443,7 @@ Relate permits one writable process per store. Ward is consequently designed aro
 | **Supersession awareness during tracing** | `ward trace step-3` notes that the decision originally used has since been superseded. |
 | **Time-travel provenance** | `ward trace step-3 --at 2026-11-20` reports `CURRENT_AT_TIME`; `--at 2026-12-03` reports `STALE_AT_TIME`. This separates agent error from world change. |
 | **Machine-readable agent contract** | `ward check dec-1 --json` returns `status`, `current_decision`, `hops_behind`, and `action: redirect`; no prose parsing required. |
+| **MCP agent interface** | `python -m ward.mcp_server` exposes the same two operations as read-only MCP tools; no new dependency and no network listener. |
 | **Deterministic, reproducible store** | Fixed IDs and `MERGE` writes preserve the seeded graph across rebuilds. |
 | **Zero-database-server inspection** | Judges can clone `ward.rl` and query it with the Relate CLI, Python client, or MCP. |
 
@@ -531,7 +535,7 @@ Ward's current scope is deliberately focused: a CLI/library staleness guard and 
 
 | Priority | Next step | Intended outcome |
 |---|---|---|
-| **1. Guard-in-the-loop hook** | Add a pre-action integration through Relate's read-only MCP server so agent harnesses can check decisions before tool calls. | Block or redirect automatically when a decision is `STALE`. |
+| **1. Guard-in-the-loop policy** | The MCP server is shipped; next, add per-harness policy that automatically blocks or redirects on `STALE`. | Make the check mandatory, not just available. |
 | **2. Fuller provenance visualization** | Extend `ward viz` beyond `Decision` and `SUPERSEDES` to include Steps, Agents, Evidence, and `USED_DECISION` paths. | Make forensic reconstruction explorable as an interactive graph. |
 | **3. Multi-hop demo scenario** | Seed a three-decision supersession chain. | Demonstrate `hops_behind > 1` and automatic resolution to the current head. |
 | **4. Workflow ingestion** | Record decisions, evidence, and supersessions from issue trackers, chat discussions, CI annotations, and agent sessions. | Replace hand-seeded scenarios with continuously captured provenance. |
@@ -657,7 +661,7 @@ The 90-second video is a produced motion-graphics edit built from real terminal 
 
 ### Accuracy guardrails
 
-- MCP guard integration is future work, not currently shipped.
+- The read-only MCP server is shipped; automatic policy enforcement inside third-party harnesses is future work.
 - `--at` and `--json` are shipped flags on `check` / `trace`, not new commands.
 - `ward viz` is optional and currently renders the Decision/SUPERSEDES view.
 - Ward demonstrates the mechanism on a seeded scenario; it does not claim to solve all multi-agent coordination problems.

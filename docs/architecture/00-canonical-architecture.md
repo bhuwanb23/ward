@@ -68,6 +68,7 @@ ward/
 │                      Returns: decision chain + evidence + agent
 │
 ├── cli.py           → command router
+├── mcp_server.py    → read-only MCP interface for check/trace
 │                      check → check.py, trace → trace.py
 │
 └── __main__.py      → Entry point: python -m ward <cmd> <id>
@@ -227,7 +228,7 @@ Scope rule: Ships only if check+trace are fully working and clean.
 
 | Thing | Why |
 |---|---|
-| MCP server | Stretch tier 2, Day 4 only |
+| Hosted / SSE MCP server | Ward ships a read-only stdio MCP server; no network listener |
 | REST API | No server, no daemon — Relate is in-process |
 | Database migrations | Append-only, no mutations to manage |
 | Auth / multi-user | Out of scope — single-writer is the design |

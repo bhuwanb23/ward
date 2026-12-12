@@ -138,6 +138,38 @@ $ python -m ward check dec-1 --json
 
 `trace --json` returns the step, every decision row, and a summary. With `--at`, each row carries the same `temporal` classification shown above. The human-readable output remains the default; JSON is opt-in.
 
+### Use from an agent (MCP)
+
+Ward also ships a small read-only MCP server. It exposes the same two operations as tools, so a coding agent does not need to shell out or parse text.
+
+```json
+{
+  "mcpServers": {
+    "ward": {
+      "command": "python",
+      "args": ["-m", "ward.mcp_server"],
+      "cwd": "/absolute/path/to/ward"
+    }
+  }
+}
+```
+
+If your client does not support `cwd`, set `PYTHONPATH` to the repo and pass an absolute `--store`:
+
+```json
+{
+  "mcpServers": {
+    "ward": {
+      "command": "python",
+      "args": ["-m", "ward.mcp_server", "--store", "/absolute/path/to/ward/ward.rl"],
+      "env": {"PYTHONPATH": "/absolute/path/to/ward"}
+    }
+  }
+}
+```
+
+The tools are `ward_check` and `ward_trace`. Both open the store with `read_only=True`. The server uses only the Python standard library; there is no new dependency and no network listener.
+
 ---
 
 ## Why a graph — and why Relate
@@ -167,7 +199,7 @@ Relate executes Cypher in-process through its Rust engine via PyO3. Python is on
 | Python DB-API 2.0 | `relate.connect(...).execute(...)`; no ORM or query builder |
 | Read-only connections | every `check` and `trace` opens the store `read_only=True` |
 | Constraints / indexes | five named uniqueness constraints created by `build_store.py` |
-| CLI, Python client, MCP | the committed `.rl` is inspectable through all three; no export step |
+| CLI, Python client, MCP | the committed `.rl` is inspectable through all three; `ward.mcp_server` exposes the two operations as read-only MCP tools |
 
 ---
 
@@ -264,7 +296,7 @@ That pairing is the project. The closest adjacent entry, Supersede, is revision-
 
 ## Repository at a glance
 
-`ward/` — core logic and CLI &nbsp;·&nbsp; `stub/` — payment API stub &nbsp;·&nbsp; `demo/` — baseline, guarded run, video script &nbsp;·&nbsp; `neo_db/` — schema and canonical Cypher &nbsp;·&nbsp; `prompts/` — prompts used with Relate &nbsp;·&nbsp; `assets/` — brand and diagram source SVGs with 2× PNGs &nbsp;·&nbsp; `docs/` — research and design trail.
+`ward/` — core logic, CLI, and read-only MCP server &nbsp;·&nbsp; `stub/` — payment API stub &nbsp;·&nbsp; `demo/` — baseline, guarded run, video script &nbsp;·&nbsp; `neo_db/` — schema and canonical Cypher &nbsp;·&nbsp; `prompts/` — prompts used with Relate &nbsp;·&nbsp; `assets/` — brand and diagram source SVGs with 2× PNGs &nbsp;·&nbsp; `docs/` — research and design trail.
 
 ## Where the data lives
 

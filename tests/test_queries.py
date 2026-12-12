@@ -106,6 +106,37 @@ def test_trace_at_before_decision_marks_not_yet_made(conn):
     assert temporal["current_decision"] is None
 
 
+def test_check_follows_two_hop_chain_to_head():
+    db = relate.connect(":memory:")
+    try:
+        db.execute(
+            "CREATE (:Decision {id: 'd1', summary: 'one', status: 'superseded', "
+            "made_at: '2026-01-01'})"
+        )
+        db.execute(
+            "CREATE (:Decision {id: 'd2', summary: 'two', status: 'superseded', "
+            "made_at: '2026-02-01'})"
+        )
+        db.execute(
+            "CREATE (:Decision {id: 'd3', summary: 'three', status: 'current', "
+            "made_at: '2026-03-01'})"
+        )
+        db.execute(
+            "MATCH (a:Decision {id: 'd2'}), (b:Decision {id: 'd1'}) "
+            "CREATE (a)-[:SUPERSEDES]->(b)"
+        )
+        db.execute(
+            "MATCH (a:Decision {id: 'd3'}), (b:Decision {id: 'd2'}) "
+            "CREATE (a)-[:SUPERSEDES]->(b)"
+        )
+        result = ward_check(db, "d1")
+        assert result["status"] == "STALE"
+        assert result["current_decision"] == "d3"
+        assert result["hops_behind"] == 2
+    finally:
+        db.close()
+
+
 def test_trace_unknown_step_returns_empty_list(conn):
     assert ward_trace(conn, "step-999") == []
 

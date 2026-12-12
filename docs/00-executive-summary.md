@@ -54,7 +54,7 @@ Ward's schema is a domain-specific projection of **W3C PROV-DM** onto a Relate p
 - `ward check` uses the **named-path query** (`MATCH path ... WHERE NOT (pattern) ... length(path)`) with no conditional fallback; `NOT EXISTS {}` + `shortestPath()` had an untested composition.
 - Existence check added: missing id → `NOT_FOUND`, never CURRENT. Three states: STALE / CURRENT / NOT_FOUND.
 - Tone discipline: mechanism-focused, never "solves multi-agent coordination".
-- Stretch tiers: **tier 1** `ward viz` HTML graph (Days 2–3 if slack, adds `neo4j-viz`); **tier 2** MCP wiring (Day 4 only). Core remains exactly two operations.
+- Stretch tiers: **tier 1** `ward viz` HTML graph (optional, adds `neo4j-viz`); **tier 2** read-only MCP server shipped in `ward/mcp_server.py` (exposes the same two operations). Core remains exactly two operations.
 
 ## Rubric projection
 

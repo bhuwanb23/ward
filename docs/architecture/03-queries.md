@@ -82,6 +82,15 @@ ORDER BY newer.made_at DESC, hops ASC
 
 If the decision itself was made after `$at`, it is `NOT_YET_MADE`. If newer decisions exist on or before `$at`, it is `STALE_AT_TIME`; otherwise `CURRENT_AT_TIME`. The query is mirrored in `neo_db/queries/temporal_trace.cypher`.
 
+## 4. MCP interface
+
+`ward/mcp_server.py` exposes the same two operations as read-only MCP tools over stdio:
+
+- `ward_check {decision_id}`
+- `ward_trace {step_id, at?}`
+
+The server validates arguments, opens the store with `read_only=True`, and returns the same JSON objects as the CLI's `--json` mode. It is an interface, not a third operation. It uses only the standard library and does not listen on a network port. The store path comes from `--store` or `WARD_STORE`, defaulting to `ward.rl`.
+
 ## CLI shape (to build at Prototype)
 
 ```
