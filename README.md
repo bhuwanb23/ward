@@ -41,6 +41,12 @@ relate --database ward.rl --read-only --mode table \
   "MATCH (d:Decision) RETURN d.id AS id, d.status AS status ORDER BY id"
 ```
 
+`pip install -r requirements.txt` installs the Python client, not the `relate` CLI. If the CLI is not on your PATH, use the client:
+
+```bash
+python -c "import relate; c=relate.connect('ward.rl', read_only=True); [print(r['id'], r['status']) for r in c.execute('MATCH (d:Decision) RETURN d.id AS id, d.status AS status ORDER BY id')]; c.close()"
+```
+
 That is the core. The **410 → 200** demo is one command: `python demo/run_all.py`. It starts the local payment stub, runs the flat-file baseline (410), then the Ward-guarded run (200), and stops the stub. The stub is the only optional process; Relate itself never needs a server.
 
 Ward is a two-operation graph guard. Before an agent acts on a shared decision, `ward check` walks the supersession chain and tells it whether that decision is still current. After something breaks, `ward trace` walks backward through the graph and reconstructs what every agent believed, on what evidence, and which beliefs were never grounded at all. Same graph, same schema, same engine — guard before, forensics after.
@@ -282,6 +288,12 @@ Direct inspection — no setup, no database server:
 ```bash
 relate --database ward.rl --read-only --mode table \
   "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY label"
+```
+
+No `relate` CLI? Use the Python client:
+
+```bash
+python -c "import relate; c=relate.connect('ward.rl', read_only=True); [print(r['label'], r['n']) for r in c.execute('MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY label')]; c.close()"
 ```
 
 ---

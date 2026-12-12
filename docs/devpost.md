@@ -629,6 +629,9 @@ python -m ward trace step-3 --at 2026-12-03
 # Inspect the committed Relate store directly
 relate --database ward.rl --read-only --mode table \
   "MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY label"
+
+# No Relate CLI? Use the Python client that requirements.txt installs
+python -c "import relate; c=relate.connect('ward.rl', read_only=True); [print(r['label'], r['n']) for r in c.execute('MATCH (n) RETURN labels(n)[0] AS label, count(*) AS n ORDER BY label')]; c.close()"
 ~~~
 
 ---

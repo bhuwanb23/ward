@@ -114,3 +114,69 @@ def test_mcp_unknown_step_is_a_tool_error():
     result = _by_id(responses, 1)["result"]
     assert result["isError"] is True
     assert "not found" in result["content"][0]["text"].lower()
+
+
+def test_mcp_check_not_found_is_a_stop_result():
+    responses = run_mcp(
+        [
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {
+                    "name": "ward_check",
+                    "arguments": {"decision_id": "dec-999"},
+                },
+            }
+        ]
+    )
+    result = _by_id(responses, 1)["result"]
+    assert result["isError"] is False
+    payload = json.loads(result["content"][0]["text"])
+    assert payload["status"] == "NOT_FOUND"
+    assert payload["action"] == "stop"
+
+
+def test_mcp_trace_rejects_invalid_at():
+    responses = run_mcp(
+        [
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {
+                    "name": "ward_trace",
+                    "arguments": {"step_id": "step-3", "at": "not-a-date"},
+                },
+            }
+        ]
+    )
+    result = _by_id(responses, 1)["result"]
+    assert result["isError"] is True
+    assert "invalid at date" in result["content"][0]["text"].lower()
+
+
+def test_mcp_ping():
+    responses = run_mcp([{"jsonrpc": "2.0", "id": 1, "method": "ping"}])
+    assert _by_id(responses, 1)["result"] == {}
+
+
+def test_mcp_unknown_method_returns_jsonrpc_error():
+    responses = run_mcp([{"jsonrpc": "2.0", "id": 1, "method": "nope"}])
+    response = _by_id(responses, 1)
+    assert "error" in response
+    assert "Method not found" in response["error"]["message"]
+
+
+def test_mcp_negotiates_supported_protocol():
+    responses = run_mcp(
+        [
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "initialize",
+                "params": {"protocolVersion": "2025-03-26"},
+            }
+        ]
+    )
+    assert _by_id(responses, 1)["result"]["protocolVersion"] == "2025-03-26"
