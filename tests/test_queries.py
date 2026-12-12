@@ -3,10 +3,15 @@
 import pytest
 import relate
 
-from ward.check import list_decisions, list_stale, ward_check
+from ward.check import (
+    coverage_report,
+    list_decisions,
+    list_stale,
+    ward_check,
+)
 from ward.schema import NODE_TYPES, RELATIONSHIP_TYPES, create_schema
 from ward.seed import seed
-from ward.trace import ward_trace
+from ward.trace import trace_path, ward_trace
 
 
 @pytest.fixture()
@@ -71,6 +76,29 @@ def test_list_stale_returns_only_dec1(conn):
     assert stale[0]["action"] == "redirect"
 
 
+def test_check_reports_affected_steps(conn):
+    result = ward_check(conn, "dec-1")
+    assert result["affected_steps"] == [
+        {"id": "step-3", "name": "write-payment-call"}
+    ]
+    assert result["affected_steps_count"] == 1
+
+
+def test_check_not_found_offers_suggestions(conn):
+    result = ward_check(conn, "dec-9")
+    assert result["status"] == "NOT_FOUND"
+    assert "dec-1" in result["suggestions"] or "dec-2" in result["suggestions"]
+
+
+def test_coverage_report_finds_stale_and_unverified(conn):
+    report = coverage_report(conn)
+    assert report["decisions"] == 3
+    assert report["stale"] == 1
+    assert report["unverified"] == 1
+    assert report["stale_decisions"][0]["decision_id"] == "dec-1"
+    assert report["unverified_decisions"][0]["id"] == "dec-3"
+
+
 def test_trace_reconstructs_verified_provenance(conn):
     result = ward_trace(conn, "step-3")
     assert len(result) == 1
@@ -80,6 +108,17 @@ def test_trace_reconstructs_verified_provenance(conn):
     assert item["evidence_id"] == "ev-1"
     assert item["unverifiable"] is False
     assert item["superseded_by"] == "dec-2"
+
+
+def test_trace_path_builds_citation_edges(conn):
+    rows = ward_trace(conn, "step-3")
+    path = trace_path("step-3", rows)
+    pairs = {(edge["source"], edge["type"], edge["target"]) for edge in path}
+    assert ("step-3", "USED_DECISION", "dec-1") in pairs
+    assert ("dec-1", "BASED_ON", "ev-1") in pairs
+    assert ("step-1", "PRODUCED", "dec-1") in pairs
+    assert ("agent-a", "PERFORMED", "step-1") in pairs
+    assert ("step-1", "READ", "ev-1") in pairs
 
 
 def test_trace_flags_unverifiable_decision(conn):

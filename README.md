@@ -31,7 +31,9 @@ git clone https://github.com/bhuwanb23/ward.git && cd ward
 python -m pip install -r requirements.txt
 python -m ward check dec-1          # STALE → dec-2 (1 hop behind)
 python -m ward check --stale        # audit every decision at once
+python -m ward check --coverage     # stale and unverified decisions
 python -m ward trace step-4         # UNVERIFIABLE — no evidence recorded
+python -m ward trace step-3 --handoff  # next-agent brief
 python -m ward trace step-3 --at 2026-11-20   # CURRENT_AT_TIME — justified then
 ```
 
@@ -133,7 +135,26 @@ STALE decisions: 1
   dec-1  →  dec-2  (1 hop behind)
 ```
 
-`--json` returns the same results as a machine-readable list. The command still exits 0 when it succeeds; the returned `action` field tells the agent what to do.
+`--json` returns the same results as a machine-readable list. The command exits 0 when it succeeds; the returned `action` field tells the agent what to do. Add `--fail-on-stale` to make a stale result exit 3 for CI.
+
+### Ten gallery-inspired additions
+
+I reviewed the [Relate hackathon gallery](https://relate.devpost.com/project-gallery) and adjacent agent-memory hackathons. These projects repeat six useful patterns: show the path, show the blast radius, hand off to the next agent, admit uncertainty, fail in CI, and expose read-only context over MCP. Ward now uses ten of those ideas without adding a third operation.
+
+| # | Feature | Command or field |
+|---|---|---|
+| 1 | Blast radius | `check` returns `affected_steps`; human output shows `Used by:` |
+| 2 | Typo suggestions | `NOT_FOUND` returns `suggestions`; CLI prints `Did you mean:` |
+| 3 | Coverage audit | `check --coverage` reports stale and unverified decisions |
+| 4 | Manifest audit | `check --manifest FILE` audits a session list |
+| 5 | CI stale gate | `--fail-on-stale` exits 3 |
+| 6 | Next-agent handoff | `trace --handoff` prints a compact brief |
+| 7 | Citation path | `trace --json` returns a `path` edge list |
+| 8 | CI evidence gate | `--fail-on-unverifiable` exits 3 |
+| 9 | MCP resources | `ward://decisions`, `ward://schema` |
+| 10 | MCP prompts | `check-before-edit`, `handoff-after-step` |
+
+Sources and rejected ideas are in [`docs/research/09-hackathon-gallery-features.md`](docs/research/09-hackathon-gallery-features.md).
 
 The guard and the forensics are not two tools bolted together. They are two Cypher-backed operations on the same graph. The schema that makes staleness detection possible is the same schema that makes provenance reconstruction possible.
 
@@ -151,11 +172,13 @@ $ python -m ward check dec-1 --json
   "decision_id": "dec-1",
   "current_decision": "dec-2",
   "hops_behind": 1,
-  "action": "redirect"
+  "action": "redirect",
+  "affected_steps": [{"id": "step-3", "name": "write-payment-call"}],
+  "affected_steps_count": 1
 }
 ```
 
-`trace --json` returns the step, every decision row, and a summary. With `--at`, each row carries the same `temporal` classification shown above. The human-readable output remains the default; JSON is opt-in.
+`trace --json` returns the step, every decision row, a summary, and a `path` list of `source` / `type` / `target` edges. With `--at`, each row carries the same `temporal` classification shown above. `--handoff` returns a compact next-agent brief; `--json --handoff` returns the same brief as JSON. The human-readable output remains the default; JSON is opt-in.
 
 ### Use from an agent (MCP)
 
@@ -187,7 +210,7 @@ If your client does not support `cwd`, set `PYTHONPATH` to the repo and pass an 
 }
 ```
 
-The tools are `ward_check` and `ward_trace`. Both open the store with `read_only=True`. The server uses only the Python standard library; there is no new dependency and no network listener.
+The tools are `ward_check` and `ward_trace`. Both open the store with `read_only=True`. The server also exposes read-only resources `ward://decisions` and `ward://schema`, plus prompts `check-before-edit` and `handoff-after-step`. It uses only the Python standard library; there is no new dependency and no network listener.
 
 ---
 
@@ -218,7 +241,7 @@ Relate executes Cypher in-process through its Rust engine via PyO3. Python is on
 | Python DB-API 2.0 | `relate.connect(...).execute(...)`; no ORM or query builder |
 | Read-only connections | every `check` and `trace` opens the store `read_only=True` |
 | Constraints / indexes | five named uniqueness constraints created by `build_store.py` |
-| CLI, Python client, MCP | the committed `.rl` is inspectable through all three; `ward.mcp_server` exposes the two operations as read-only MCP tools |
+| CLI, Python client, MCP | the committed `.rl` is inspectable through all three; `ward.mcp_server` exposes the two operations as read-only MCP tools, plus resources and prompts |
 
 ---
 

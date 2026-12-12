@@ -28,6 +28,7 @@ OPTIONAL MATCH (d)-[:BASED_ON]->(direct_ev:Evidence)
 RETURN d.id AS decision,
        d.summary AS what_was_decided,
        d.made_at AS decision_made_at,
+       a.id AS decided_by_id,
        a.name AS decided_by,
        coalesce(direct_ev.id, e.id) AS evidence_id,
        coalesce(direct_ev.summary, e.summary) AS evidence_summary,
@@ -98,6 +99,31 @@ def _temporal_status(conn, decision_id, made_at, at):
     }
 
 
+def trace_path(step_id, rows):
+    """Build the unique graph edges behind a trace as citation-ready data."""
+    edges = []
+    seen = set()
+
+    def add(source, rel_type, target):
+        if not source or not target:
+            return
+        key = (source, rel_type, target)
+        if key in seen:
+            return
+        seen.add(key)
+        edges.append({"source": source, "type": rel_type, "target": target})
+
+    for row in rows:
+        add(step_id, "USED_DECISION", row["decision"])
+        add(row["decision"], "BASED_ON", row["based_on_evidence_id"])
+        add(row["origin_step_id"], "PRODUCED", row["decision"])
+        add(row["decided_by_id"], "PERFORMED", row["origin_step_id"])
+        add(row["origin_step_id"], "READ", row["read_evidence_id"])
+        add(row["producing_run_id"], "HAS_STEP", row["origin_step_id"])
+
+    return edges
+
+
 def get_step(conn, step_id):
     """Return the Step's basic metadata, or None if the id is not a Step."""
     rows = list(conn.execute(STEP_QUERY, {"step_id": step_id}))
@@ -138,6 +164,7 @@ def ward_trace(conn, step_id, at=None):
                 "decision": row["decision"],
                 "what_was_decided": row["what_was_decided"],
                 "decision_made_at": row["decision_made_at"],
+                "decided_by_id": row["decided_by_id"],
                 "decided_by": row["decided_by"],
                 "evidence_id": evidence_id,
                 "evidence_summary": row["evidence_summary"],

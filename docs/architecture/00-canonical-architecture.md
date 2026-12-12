@@ -67,8 +67,8 @@ ward/
 ├── trace.py         → ward_trace(conn, step_id) → list[dict]
 │                      Returns: decision chain + evidence + agent
 │
-├── cli.py           → command router
-├── mcp_server.py    → read-only MCP interface for check/trace
+├── cli.py           → command router + policy flags
+├── mcp_server.py    → read-only MCP tools, resources, prompts
 │                      check → check.py, trace → trace.py
 │
 └── __main__.py      → Entry point: python -m ward <cmd> <id>
@@ -157,10 +157,23 @@ RETURN d.id, d.summary, a.name, evidence_id, evidence_summary
 
 **Key behavior — unverifiable detection:** If `dec-3` has no evidence chain, `ward trace` flags it as `⚠ unverifiable — no evidence recorded`. Ward **reports its own coverage gaps** rather than asserting completeness. This is intentional and algorithmically honest.
 
+**Shipped additions (all flags or read-only context):**
+
+- `check` returns `affected_steps` — the Steps that used the Decision.
+- `NOT_FOUND` returns close-ID `suggestions`; the guard still stops.
+- `check --coverage` reports stale and unverified Decisions.
+- `check --manifest FILE` audits a session list.
+- `--fail-on-stale` exits 3 for CI.
+- `trace --handoff` prints a next-agent brief.
+- `trace --json` includes a `path` of citation edges.
+- `--fail-on-unverifiable` exits 3 on an evidence gap.
+- MCP resources: `ward://decisions`, `ward://schema`.
+- MCP prompts: `check-before-edit`, `handoff-after-step`.
+
 ## 6. Data Architecture — Seed Scenario
 
 ```
-Nodes (10):
+Nodes (15):
   Task:     integrate-payments
   Run:      run-1, run-2, run-3
   Agent:    agent-a, agent-b
@@ -259,4 +272,4 @@ Further debate on the stack is closed. Rationale recorded so it is not reopened:
 
 ## Appendix B — Agent dispatch status
 
-No agents have been dispatched from this workspace. No code exists here. This document and the rest of `docs/` are the briefing material. When Prototype is called, assign from `../ops/04-prototype-handoff.md`, using this document as the technical reference. Copy-paste task packets can be drafted on request, but dispatching agents is the user's call, not an automatic next step.
+The implementation lives in `ward/`, `demo/`, `stub/`, `tests/`, and `build_store.py`; this document remains the technical reference. The judge-facing entry point is the root `README.md`; the gallery research behind the ten shipped additions is in `docs/research/09-hackathon-gallery-features.md`.

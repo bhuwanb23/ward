@@ -108,3 +108,108 @@ def test_cli_stale_audit_rejects_extra_id():
     result = run("check", "--stale", "dec-1")
     assert result.returncode == 1
     assert "takes no id" in result.stderr
+
+
+def test_cli_check_reports_blast_radius():
+    result = run("check", "dec-1")
+    assert "Used by:" in result.stdout
+    assert "step-3" in result.stdout
+
+
+def test_cli_not_found_suggests_an_id():
+    result = run("check", "dec-9")
+    assert result.returncode == 2
+    assert "Did you mean" in result.stderr
+
+
+def test_cli_coverage_audit():
+    result = run("check", "--coverage")
+    assert result.returncode == 0
+    assert "COVERAGE 3 decisions" in result.stdout
+    assert "1 unverified" in result.stdout
+    assert "UNVERIFIED  dec-3" in result.stdout
+
+
+def test_cli_coverage_audit_json():
+    result = run("check", "--coverage", "--json")
+    assert result.returncode == 0
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "COVERAGE"
+    assert payload["unverified_decisions"][0]["id"] == "dec-3"
+
+
+def test_cli_fail_on_stale_uses_exit_code_3():
+    result = run("check", "dec-1", "--fail-on-stale")
+    assert result.returncode == 3
+    assert "STALE" in result.stdout
+
+
+def test_cli_stale_audit_can_fail_the_run():
+    result = run("check", "--stale", "--fail-on-stale")
+    assert result.returncode == 3
+
+
+def test_cli_manifest_audit(tmp_path):
+    manifest = tmp_path / "session.txt"
+    manifest.write_text("dec-1\ndec-2\n# ignore\n", encoding="utf-8")
+    result = run("check", "--manifest", str(manifest))
+    assert result.returncode == 0
+    assert "MANIFEST 2 decisions" in result.stdout
+    assert "STALE" in result.stdout
+    assert "CURRENT" in result.stdout
+
+
+def test_cli_manifest_json_and_fail_on_stale(tmp_path):
+    manifest = tmp_path / "session.json"
+    manifest.write_text(json.dumps(["dec-2", "dec-1"]), encoding="utf-8")
+    result = run(
+        "check", "--manifest", str(manifest), "--json", "--fail-on-stale"
+    )
+    assert result.returncode == 3
+    payload = json.loads(result.stdout)
+    assert payload["stale"] == 1
+    assert payload["count"] == 2
+
+
+def test_cli_manifest_not_found_uses_exit_code_2(tmp_path):
+    manifest = tmp_path / "session.txt"
+    manifest.write_text("dec-999\n", encoding="utf-8")
+    result = run("check", "--manifest", str(manifest))
+    assert result.returncode == 2
+    assert "NOT_FOUND" in result.stdout
+
+
+def test_cli_trace_handoff():
+    result = run("trace", "step-3", "--handoff")
+    assert result.returncode == 0
+    assert "HANDOFF step-3" in result.stdout
+    assert "1 stale now" in result.stdout
+    assert "Graph path" in result.stdout
+
+
+def test_cli_trace_handoff_json_includes_path():
+    result = run("trace", "step-3", "--handoff", "--json")
+    assert result.returncode == 0
+    payload = json.loads(result.stdout)
+    assert payload["summary"]["stale_now"] == 1
+    assert any(
+        edge["type"] == "USED_DECISION" for edge in payload["path"]
+    )
+
+
+def test_cli_trace_json_includes_path():
+    result = run("trace", "step-3", "--json")
+    assert result.returncode == 0
+    payload = json.loads(result.stdout)
+    assert any(edge["type"] == "BASED_ON" for edge in payload["path"])
+
+
+def test_cli_trace_can_fail_on_evidence_gap():
+    result = run("trace", "step-4", "--fail-on-unverifiable")
+    assert result.returncode == 3
+    assert "unverifiable" in result.stdout.lower()
+
+
+def test_cli_trace_handoff_can_fail_on_evidence_gap():
+    result = run("trace", "step-4", "--handoff", "--fail-on-unverifiable")
+    assert result.returncode == 3

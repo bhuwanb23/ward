@@ -49,6 +49,8 @@ def test_mcp_initialize_and_tools_list():
     init = _by_id(responses, 1)["result"]
     assert init["serverInfo"]["name"] == "ward"
     assert init["capabilities"]["tools"] == {}
+    assert init["capabilities"]["resources"] == {}
+    assert init["capabilities"]["prompts"] == {}
 
     tools = _by_id(responses, 2)["result"]["tools"]
     assert {tool["name"] for tool in tools} == {"ward_check", "ward_trace"}
@@ -74,6 +76,132 @@ def test_mcp_check_returns_action_contract():
     assert payload["status"] == "STALE"
     assert payload["action"] == "redirect"
     assert payload["current_decision"] == "dec-2"
+
+
+def test_mcp_check_includes_blast_radius():
+    responses = run_mcp(
+        [
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {
+                    "name": "ward_check",
+                    "arguments": {"decision_id": "dec-1"},
+                },
+            }
+        ]
+    )
+    payload = json.loads(_by_id(responses, 1)["result"]["content"][0]["text"])
+    assert payload["affected_steps_count"] == 1
+    assert payload["affected_steps"][0]["id"] == "step-3"
+
+
+def test_mcp_trace_includes_citation_path():
+    responses = run_mcp(
+        [
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "tools/call",
+                "params": {
+                    "name": "ward_trace",
+                    "arguments": {"step_id": "step-3"},
+                },
+            }
+        ]
+    )
+    payload = json.loads(_by_id(responses, 1)["result"]["content"][0]["text"])
+    assert any(edge["type"] == "USED_DECISION" for edge in payload["path"])
+    assert any(edge["type"] == "BASED_ON" for edge in payload["path"])
+
+
+def test_mcp_lists_resources_and_reads_schema():
+    responses = run_mcp(
+        [
+            {"jsonrpc": "2.0", "id": 1, "method": "resources/list"},
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "resources/read",
+                "params": {"uri": "ward://schema"},
+            },
+        ]
+    )
+    resources = _by_id(responses, 1)["result"]["resources"]
+    assert {item["uri"] for item in resources} == {
+        "ward://decisions",
+        "ward://schema",
+    }
+    content = _by_id(responses, 2)["result"]["contents"][0]
+    assert "SUPERSEDES" in content["text"]
+    assert content["mimeType"] == "text/plain"
+
+
+def test_mcp_reads_decisions_resource():
+    responses = run_mcp(
+        [
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "resources/read",
+                "params": {"uri": "ward://decisions"},
+            }
+        ]
+    )
+    content = _by_id(responses, 1)["result"]["contents"][0]
+    decisions = json.loads(content["text"])
+    assert [row["id"] for row in decisions] == ["dec-1", "dec-2", "dec-3"]
+
+
+def test_mcp_lists_and_gets_prompts():
+    responses = run_mcp(
+        [
+            {"jsonrpc": "2.0", "id": 1, "method": "prompts/list"},
+            {
+                "jsonrpc": "2.0",
+                "id": 2,
+                "method": "prompts/get",
+                "params": {
+                    "name": "check-before-edit",
+                    "arguments": {"decision_id": "dec-1"},
+                },
+            },
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "prompts/get",
+                "params": {
+                    "name": "handoff-after-step",
+                    "arguments": {"step_id": "step-3"},
+                },
+            },
+        ]
+    )
+    prompts = _by_id(responses, 1)["result"]["prompts"]
+    assert {prompt["name"] for prompt in prompts} == {
+        "check-before-edit",
+        "handoff-after-step",
+    }
+    check_prompt = _by_id(responses, 2)["result"]["messages"][0]
+    assert "dec-1" in check_prompt["content"]["text"]
+    handoff_prompt = _by_id(responses, 3)["result"]["messages"][0]
+    assert "step-3" in handoff_prompt["content"]["text"]
+
+
+def test_mcp_unknown_resource_returns_error():
+    responses = run_mcp(
+        [
+            {
+                "jsonrpc": "2.0",
+                "id": 1,
+                "method": "resources/read",
+                "params": {"uri": "ward://nope"},
+            }
+        ]
+    )
+    assert "error" in _by_id(responses, 1)
+    assert "Unknown resource" in _by_id(responses, 1)["error"]["message"]
 
 
 def test_mcp_trace_supports_at():

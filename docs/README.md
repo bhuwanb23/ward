@@ -15,6 +15,7 @@ Everything here is derived from the raw research and decision notes produced dur
 | [process/06-locked-spec.md](process/06-locked-spec.md) | Technical spec: locked queries, constraints, API decisions, stretch tiers |
 | [research/07-api-assumption-checks.md](research/07-api-assumption-checks.md) | Three verified assumptions; final check query and NOT_FOUND fix |
 | [research/08-prov-and-graph-foundations.md](research/08-prov-and-graph-foundations.md) | W3C PROV-DM mapping, DAG leaf reachability, derivation paths, event sourcing |
+| [research/09-hackathon-gallery-features.md](research/09-hackathon-gallery-features.md) | Gallery research and the ten shipped features, with rejected ideas |
 | [architecture/05-formal-foundations.md](architecture/05-formal-foundations.md) | Quick formal reference (PROV projection + algorithms) |
 | [research/06-competitive-scan-v2.md](research/06-competitive-scan-v2.md) | Named nearest competitors, differentiation matrix, README pitch line |
 | [process/01-empathize.md](process/01-empathize.md) | Research tasks, what we heard, the pain we chose |

@@ -4,6 +4,8 @@ Three exhaustive states: NOT_FOUND, CURRENT, STALE. The existence check always
 runs first so a missing id never masquerades as CURRENT.
 """
 
+import difflib
+
 EXISTENCE_QUERY = """
 MATCH (d:Decision {id: $decision_id})
 RETURN d.id AS id,
@@ -30,6 +32,28 @@ RETURN d.id AS id, d.summary AS summary, d.status AS status
 ORDER BY d.id
 """
 
+AFFECTED_STEPS_QUERY = """
+MATCH (s:Step)-[:USED_DECISION]->(:Decision {id: $decision_id})
+RETURN s.id AS id, s.name AS name
+ORDER BY s.id
+"""
+
+COVERAGE_QUERY = """
+MATCH (d:Decision)
+OPTIONAL MATCH (d)-[:BASED_ON]->(direct:Evidence)
+OPTIONAL MATCH (d)<-[:PRODUCED]-(origin:Step)-[:READ]->(read:Evidence)
+WITH d,
+     count(DISTINCT direct) AS direct_evidence,
+     count(DISTINCT read) AS read_evidence
+RETURN d.id AS id,
+       d.summary AS summary,
+       d.status AS status,
+       direct_evidence AS direct_evidence,
+       read_evidence AS evidence_read,
+       direct_evidence + read_evidence > 0 AS verified
+ORDER BY d.id
+"""
+
 
 def list_decisions(conn):
     """Return every Decision as a plain dict, ordered by id."""
@@ -50,19 +74,56 @@ def list_stale(conn):
     return stale
 
 
+def affected_steps(conn, decision_id):
+    """Return the Steps that used ``decision_id`` (the blast radius)."""
+    return [
+        {"id": row["id"], "name": row["name"]}
+        for row in conn.execute(
+            AFFECTED_STEPS_QUERY, {"decision_id": decision_id}
+        )
+    ]
+
+
+def coverage_report(conn):
+    """Summarize stale decisions and decisions with no recorded evidence."""
+    rows = list(conn.execute(COVERAGE_QUERY))
+    stale = list_stale(conn)
+    unverified = [
+        {"id": row["id"], "summary": row["summary"]}
+        for row in rows
+        if not row["verified"]
+    ]
+    return {
+        "status": "COVERAGE",
+        "decisions": len(rows),
+        "stale": len(stale),
+        "unverified": len(unverified),
+        "stale_decisions": stale,
+        "unverified_decisions": unverified,
+    }
+
+
 def ward_check(conn, decision_id):
     """Return NOT_FOUND, CURRENT, or STALE for ``decision_id``."""
     # 1) Existence check — a missing id must never read as CURRENT.
     exists = list(conn.execute(EXISTENCE_QUERY, {"decision_id": decision_id}))
     if not exists:
+        ids = [row["id"] for row in list_decisions(conn)]
+        suggestions = difflib.get_close_matches(
+            decision_id, ids, n=2, cutoff=0.45
+        )
         return {
             "status": "NOT_FOUND",
             "decision_id": decision_id,
             "message": f"Decision '{decision_id}' not found in store.",
             "action": "stop",
+            "suggestions": suggestions,
+            "affected_steps": [],
+            "affected_steps_count": 0,
         }
 
     node = exists[0]
+    steps = affected_steps(conn, decision_id)
 
     # 2) Staleness query — a row means a newer decision is the current head.
     rows = list(conn.execute(STALENESS_QUERY, {"decision_id": decision_id}))
@@ -79,6 +140,8 @@ def ward_check(conn, decision_id):
             "current_made_at": row["current_made_at"],
             "hops_behind": row["hops_behind"],
             "action": "redirect",
+            "affected_steps": steps,
+            "affected_steps_count": len(steps),
         }
 
     return {
@@ -88,4 +151,6 @@ def ward_check(conn, decision_id):
         "decision_status": node["status"],
         "decision_made_at": node["made_at"],
         "action": "proceed",
+        "affected_steps": steps,
+        "affected_steps_count": len(steps),
     }

@@ -22,14 +22,76 @@ from pathlib import Path
 
 import relate
 
-from .check import ward_check
-from .trace import get_step, ward_trace
+from .check import list_decisions, ward_check
+from .trace import get_step, trace_path, ward_trace
 
 SERVER_NAME = "ward"
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = "0.2.0"
 PROTOCOL_VERSION = "2024-11-05"
 SUPPORTED_PROTOCOLS = {"2024-11-05", "2025-03-26", "2025-06-18"}
 DEFAULT_STORE = "ward.rl"
+
+SCHEMA_TEXT = """Ward graph schema (read-only)
+
+Nodes:
+  Task, Run, Step, Agent, Evidence, Decision
+
+Relationships:
+  Task -HAS_RUN-> Run
+  Run -HAS_STEP-> Step
+  Agent -PERFORMED-> Step
+  Step -READ-> Evidence
+  Step -PRODUCED-> Decision
+  Step -USED_DECISION-> Decision
+  Decision -BASED_ON-> Evidence
+  Decision -SUPERSEDES-> Decision  (newer -> older)
+
+Rule: a decision is current when it has no incoming SUPERSEDES edge.
+"""
+
+RESOURCES = [
+    {
+        "uri": "ward://decisions",
+        "name": "Ward decisions",
+        "description": "Every decision in the open store, with status and summary.",
+        "mimeType": "application/json",
+    },
+    {
+        "uri": "ward://schema",
+        "name": "Ward graph schema",
+        "description": "Node labels, relationship types, and the SUPERSEDES direction.",
+        "mimeType": "text/plain",
+    },
+]
+
+PROMPTS = [
+    {
+        "name": "check-before-edit",
+        "description": (
+            "Ask Ward whether a shared decision is still current before acting."
+        ),
+        "arguments": [
+            {
+                "name": "decision_id",
+                "description": "Decision ID such as dec-1.",
+                "required": True,
+            }
+        ],
+    },
+    {
+        "name": "handoff-after-step",
+        "description": (
+            "Build a compact handoff brief after a step so the next agent can continue."
+        ),
+        "arguments": [
+            {
+                "name": "step_id",
+                "description": "Step ID such as step-3.",
+                "required": True,
+            }
+        ],
+    },
+]
 
 TOOLS = [
     {
@@ -155,6 +217,7 @@ def _trace(store, arguments):
             {
                 "step": step,
                 "decisions": rows,
+                "path": trace_path(step_id, rows),
                 "summary": {
                     "decisions": len(rows),
                     "unverifiable": sum(1 for row in rows if row["unverifiable"]),
@@ -185,11 +248,12 @@ def handle(request, store):
         protocol = requested if requested in SUPPORTED_PROTOCOLS else PROTOCOL_VERSION
         return {
             "protocolVersion": protocol,
-            "capabilities": {"tools": {}},
+            "capabilities": {"tools": {}, "resources": {}, "prompts": {}},
             "serverInfo": {"name": SERVER_NAME, "version": SERVER_VERSION},
             "instructions": (
                 "Call ward_check before relying on a shared decision. "
-                "Call ward_trace after a step to reconstruct what it believed."
+                "Call ward_trace after a step to reconstruct what it believed. "
+                "Read ward://decisions and ward://schema for read-only context."
             ),
         }
 
@@ -201,6 +265,73 @@ def handle(request, store):
 
     if method == "tools/list":
         return {"tools": TOOLS}
+
+    if method == "resources/list":
+        return {"resources": RESOURCES}
+
+    if method == "resources/read":
+        params = request.get("params") or {}
+        uri = params.get("uri")
+        if uri == "ward://schema":
+            return {
+                "contents": [
+                    {
+                        "uri": uri,
+                        "mimeType": "text/plain",
+                        "text": SCHEMA_TEXT,
+                    }
+                ]
+            }
+        if uri == "ward://decisions":
+            conn = _open_store(store)
+            try:
+                decisions = list_decisions(conn)
+            finally:
+                conn.close()
+            return {
+                "contents": [
+                    {
+                        "uri": uri,
+                        "mimeType": "application/json",
+                        "text": json.dumps(decisions, ensure_ascii=False),
+                    }
+                ]
+            }
+        raise ValueError(f"Unknown resource: {uri}")
+
+    if method == "prompts/list":
+        return {"prompts": PROMPTS}
+
+    if method == "prompts/get":
+        params = request.get("params") or {}
+        name = params.get("name")
+        arguments = params.get("arguments") or {}
+        if not isinstance(arguments, dict):
+            raise ValueError("prompt arguments must be an object")
+        if name == "check-before-edit":
+            decision_id = arguments.get("decision_id", "the decision")
+            text = (
+                f"Before you rely on {decision_id}, call ward_check with that ID. "
+                "If the result is STALE, use current_decision and do not use the old one. "
+                "If it is NOT_FOUND, stop and ask for the correct ID."
+            )
+            description = "Check a decision before acting."
+        elif name == "handoff-after-step":
+            step_id = arguments.get("step_id", "the completed step")
+            text = (
+                f"Call ward_trace for {step_id}. "
+                "Report the decisions, evidence, stale items, and unverifiable gaps "
+                "to the next agent before it continues."
+            )
+            description = "Prepare a provenance handoff."
+        else:
+            raise ValueError(f"Unknown prompt: {name}")
+        return {
+            "description": description,
+            "messages": [
+                {"role": "user", "content": {"type": "text", "text": text}}
+            ],
+        }
 
     if method == "tools/call":
         params = request.get("params") or {}

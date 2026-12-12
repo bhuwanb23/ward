@@ -90,12 +90,16 @@ Statuses: `CURRENT_AT_TIME` (no newer decision yet), `STALE_AT_TIME` (a newer de
 
 `ward_check(conn, decision_id) -> dict`:
 
-- NOT_FOUND → `{status: "NOT_FOUND", decision_id, message, action: "stop"}` (existence check returns nothing)
-- STALE → `{status: "STALE", decision_id, current_decision, current_summary, hops_behind, action: "redirect"}`
-- CURRENT → `{status: "CURRENT", decision_id, action: "proceed"}` (exists, but no incoming `SUPERSEDES`)
+- NOT_FOUND → `{status: "NOT_FOUND", decision_id, message, action: "stop", suggestions, affected_steps, affected_steps_count}` (existence check returns nothing)
+- STALE → `{status: "STALE", decision_id, current_decision, current_summary, hops_behind, action: "redirect", affected_steps, affected_steps_count}`
+- CURRENT → `{status: "CURRENT", decision_id, action: "proceed", affected_steps, affected_steps_count}` (exists, but no incoming `SUPERSEDES`)
+
+`affected_steps` lists `{id, name}` for every `Step -[:USED_DECISION]-> Decision` edge. It is the blast radius.
 
 `ward_trace(conn, step_id, at=None) -> list[dict]`, each item:
-`{decision, what_was_decided, decision_made_at, decided_by, evidence_id, evidence_summary, unverifiable, temporal}`
+`{decision, what_was_decided, decision_made_at, decided_by, decided_by_id, evidence_id, evidence_summary, unverifiable, origin_step_id, origin_step_name, producing_run_id, producing_run_started, read_evidence_id, based_on_evidence_id, superseded_by, temporal}`
+
+`trace_path(step_id, rows) -> list[dict]` returns unique `{source, type, target}` edges for citation. `trace --json` and MCP include it as `path`.
 
 `temporal` is `None` unless `--at` is set; otherwise it carries `{at, status, current_decision, current_made_at, superseded_by, superseded_at, hops_behind}`.
 
@@ -103,14 +107,22 @@ Both operations support `--json` for agent harnesses; `action` is one of `procee
 
 `list_stale(conn) -> list[dict]` returns the same row shape as `ward_check` for every stale decision. `check --stale` prints those rows; `--json` wraps them as `{status, count, decisions}`.
 
+`coverage_report(conn) -> dict` returns `{status: "COVERAGE", decisions, stale, unverified, stale_decisions, unverified_decisions}`. `unverified` means the decision has neither a direct `BASED_ON` edge nor evidence read by its producing step.
+
+`check --manifest FILE` reads plain text (one ID per line, `#` comments allowed) or JSON (list, or object with `decisions`/`decision_ids`). It prints `{status: "MANIFEST", count, stale, not_found, results}` with `--json`. A missing ID exits 2; `--fail-on-stale` exits 3 on a stale row.
+
+`--fail-on-stale` and `--fail-on-unverifiable` are policy flags. They do not change the result; they change the exit code to 3. `trace --handoff` prints a compact next-agent brief; `--json --handoff` returns it as JSON.
+
 The optional `ward viz` now loads all nodes and all relationship types. It is a read-only convenience, not a core operation.
+
+MCP also exposes read-only resources `ward://decisions` and `ward://schema`, and prompts `check-before-edit` and `handoff-after-step`. They do not add tools.
 
 ## 6. Locked technical decisions
 
 | Decision | Call |
 |---|---|
 | Single-writer constraint | Relate allows one writable process per store. Sessions are **sequential**, never concurrent. Frame honestly as a design choice: "Session A finishes, Session B starts later and inherits stale state" — the realistic bug, not a race condition. Say this explicitly in the README. |
-| MCP wiring | **Shipped as a read-only stdio server** in `ward/mcp_server.py`. It exposes `ward_check` and `ward_trace` as tools, not a third operation. Embedded Python remains the core baseline. Rules accept CLI, embedded use, WASM, MCP, Bolt or HTTP — embedded use alone satisfies "meaningful use of Relate". |
+| MCP wiring | **Shipped as a read-only stdio server** in `ward/mcp_server.py`. It exposes `ward_check` and `ward_trace` as tools, plus read-only resources and prompts, not a third operation. Embedded Python remains the core baseline. Rules accept CLI, embedded use, WASM, MCP, Bolt or HTTP — embedded use alone satisfies "meaningful use of Relate". |
 | Build order | schema → queries → scripted two-session demo → optional viz → read-only MCP server. |
 | Version / install | `pip install relate-db==1.5.0` |
 | API surface | DB-API 2.0–flavoured: `relate.connect(path, read_only=True)`, `execute`, `executemany`, cursors, `commit`/`rollback`, context manager. Single-file store: `relate.connect("ward.rl")`. `Node`/relationship `element_id` equals Cypher `elementId()`. |
@@ -166,7 +178,7 @@ Modest language about scope, confident language about mechanism. This is a credi
 
 - **Core (non-negotiable):** `ward check` + `ward trace` only.
 - **Stretch tier 1 — interactive HTML graph visualization (shipped):** `neo4j-viz`; query all nodes and all relationship types; color by label, with superseded Decisions red and current Decisions green; render `ward_graph.html` that a judge can double-click; optional third command `python -m ward viz` clearly labeled non-core. Ships only after check/trace are working and tested; never appears in the video unless shots 1–6 are already clean.
-- **Stretch tier 2 — read-only MCP server (shipped):** `ward/mcp_server.py` exposes `ward_check` and `ward_trace` over stdio. It has no network listener and adds no dependency.
+- **Stretch tier 2 — read-only MCP server (shipped):** `ward/mcp_server.py` exposes `ward_check` and `ward_trace` over stdio, plus `ward://decisions` / `ward://schema` resources and two prompts. It has no network listener and adds no dependency.
 
 ## 12. Updated repo structure
 

@@ -83,9 +83,9 @@ Ward is a two-operation graph guard over a single persistent Relate store.
 
 The same schema supports both operations. One query prevents an outdated action; the other reconstructs provenance when an action has already happened. `ward trace` also accepts `--at YYYY-MM-DD` to evaluate the same chain as of a past date.
 
-Both operations support `--json` for agent harnesses. `ward check --json` includes an explicit `action` field: `proceed`, `redirect`, or `stop`.
+Both operations support `--json` for agent harnesses. `ward check --json` includes an explicit `action` field: `proceed`, `redirect`, or `stop`, plus the steps that used the decision. `ward trace --json` includes a citation-ready `path` of graph edges.
 
-Ward also ships a read-only MCP server (`python -m ward.mcp_server`) that exposes `ward_check` and `ward_trace` as tools. The agent calls the tools directly; it does not shell out or parse prose.
+Ward also ships a read-only MCP server (`python -m ward.mcp_server`) that exposes `ward_check` and `ward_trace` as tools, plus `ward://decisions` and `ward://schema` resources and two prompts: `check-before-edit` and `handoff-after-step`. The agent calls the tools directly; it does not shell out or parse prose.
 
 ## `ward check` — the pre-action guard
 
@@ -124,7 +124,26 @@ STALE decisions: 1
   dec-1  →  dec-2  (1 hop behind)
 ```
 
-`--json` returns the same list for an agent harness.
+`--json` returns the same list for an agent harness. Add `--fail-on-stale` to make CI exit 3 when the audit finds a stale decision.
+
+## Ten gallery-inspired additions
+
+I reviewed the [Relate hackathon gallery](https://relate.devpost.com/project-gallery), [Graph Hacks](https://www.wemakedevs.org/hackathons/falkordb/projects/all), and other agent-memory hackathons. The repeated patterns were: show the path, show the blast radius, hand off to the next agent, admit uncertainty, fail in CI, and give agents read-only context over MCP.
+
+| # | Addition | How it fits |
+|---|---|---|
+| 1 | **Blast radius** | `check` returns `affected_steps`; the agent sees which steps used the decision. |
+| 2 | **Typo suggestions** | `NOT_FOUND` returns close decision IDs; an invented ID still stops. |
+| 3 | **Coverage audit** | `check --coverage` reports stale and unverified decisions. |
+| 4 | **Manifest audit** | `check --manifest FILE` audits a whole session list. |
+| 5 | **CI stale gate** | `--fail-on-stale` exits 3. |
+| 6 | **Next-agent handoff** | `trace --handoff` prints a compact brief. |
+| 7 | **Citation path** | `trace --json` returns `source` / `type` / `target` edges. |
+| 8 | **CI evidence gate** | `--fail-on-unverifiable` exits 3 on a gap. |
+| 9 | **MCP resources** | `ward://decisions` and `ward://schema`. |
+| 10 | **MCP prompts** | `check-before-edit` and `handoff-after-step`. |
+
+Research notes and rejected ideas: `docs/research/09-hackathon-gallery-features.md`.
 
 ## `ward trace` — the forensic reconstruction
 
@@ -197,7 +216,7 @@ Ward is a Python CLI over an embedded Relate property graph.
 | Layer | Implementation | Purpose |
 |---|---|---|
 | **Interface** | Python CLI | `ward check`, `ward trace`, and optional `ward viz` |
-| **Agent interface** | `ward/mcp_server.py` | Read-only MCP tools for `ward_check` and `ward_trace`; stdlib stdio, no listener |
+| **Agent interface** | `ward/mcp_server.py` | Read-only MCP tools for `ward_check` and `ward_trace`, plus resources and prompts; stdlib stdio, no listener |
 | **Core logic** | `ward/check.py`, `ward/trace.py`, `ward/cli.py` | State classification, provenance traversal, exit codes, and reporting |
 | **Query engine** | RelateDB 1.5.0 | In-process Cypher execution through Python DB-API 2.0 |
 | **Persistence** | `ward.rl` | A committed, single-file Relate store |
@@ -456,8 +475,13 @@ Relate permits one writable process per store. Ward is consequently designed aro
 | **Time-travel provenance** | `ward trace step-3 --at 2026-11-20` reports `CURRENT_AT_TIME`; `--at 2026-12-03` reports `STALE_AT_TIME`. This separates agent error from world change. |
 | **Machine-readable agent contract** | `ward check dec-1 --json` returns `status`, `current_decision`, `hops_behind`, and `action: redirect`; no prose parsing required. |
 | **Batch stale audit** | `ward check --stale` checks every decision in one pass and returns only the stale ones, with their current heads. |
+| **Blast radius** | Every check returns `affected_steps`, so the caller sees the work that depended on the decision. |
+| **Coverage self-audit** | `check --coverage` reports stale and unverified decisions; `--manifest FILE` audits a session list. |
+| **Handoff and citation path** | `trace --handoff` gives the next agent a compact brief; `trace --json` gives a `path` list of graph edges. |
+| **CI policy exits** | `--fail-on-stale` and `--fail-on-unverifiable` exit 3, so a pipeline can block stale work or an evidence gap. |
+| **MCP resources and prompts** | Read-only `ward://decisions` and `ward://schema`; `check-before-edit` and `handoff-after-step` prompts. |
 | **Full provenance view** | `ward viz` renders all 15 nodes, all 20 relationships, and all 8 relationship types as an interactive HTML graph. |
-| **MCP agent interface** | `python -m ward.mcp_server` exposes the same two operations as read-only MCP tools; no new dependency and no network listener. |
+| **MCP agent interface** | `python -m ward.mcp_server` exposes the same two operations as read-only MCP tools, plus resources and prompts; no new dependency and no network listener. |
 | **Deterministic, reproducible store** | Fixed IDs and `MERGE` writes preserve the seeded graph across rebuilds. |
 | **Zero-database-server inspection** | Judges can clone `ward.rl` and query it with the Relate CLI, Python client, or MCP. |
 
@@ -629,6 +653,15 @@ python -m ward check dec-2
 python -m ward check --stale
 # STALE decisions: 1 — dec-1 → dec-2
 
+python -m ward check --coverage
+# stale and unverified decisions
+
+python -m ward check --manifest session.txt
+# audit a session list
+
+python -m ward trace step-3 --handoff
+# compact next-agent brief
+
 # Forensic trace
 python -m ward trace step-3
 # Verified provenance, with a superseded-by note
@@ -686,7 +719,7 @@ The 90-second video is a produced motion-graphics edit built from real terminal 
 ### Accuracy guardrails
 
 - The read-only MCP server is shipped; automatic policy enforcement inside third-party harnesses is future work.
-- `--at`, `--json`, and `--stale` are shipped flags on `check` / `trace`, not new commands.
+- `--at`, `--json`, `--stale`, `--coverage`, `--manifest`, `--handoff`, `--fail-on-stale`, and `--fail-on-unverifiable` are shipped flags on `check` / `trace`, not new commands.
 - `ward viz` is optional and renders the full 15-node, 20-relationship graph.
 - Ward demonstrates the mechanism on a seeded scenario; it does not claim to solve all multi-agent coordination problems.
 - The seeded demo shows one supersession hop; variable-length traversal was separately probe-verified at two hops.
