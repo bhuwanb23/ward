@@ -22,7 +22,7 @@ ward/
 │   ├── seed.py                  # seed_demo(conn)
 │   ├── check.py                 # existence check + named-path staleness query; 3 states
 │   ├── trace.py                 # ward_trace(conn, step_id) -> provenance chain
-│   ├── cli.py                   # argparse entry, read_only=True
+│   ├── cli.py                   # command router, read_only=True
 │   └── visualize.py             # STRETCH TIER 1 only — Days 2–3 if slack
 │
 ├── stub/

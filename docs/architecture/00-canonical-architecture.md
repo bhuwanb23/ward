@@ -40,11 +40,11 @@ Ward is a **two-operation graph guard** for multi-agent coding workflows, backed
 | **Graph store** | `relate-db` | `==1.5.0` — pip install only |
 | **Query language** | Cypher (via Relate) | Variable-length paths, EXISTS{}, named paths |
 | **Runtime** | Python | 3.10+ |
-| **CLI** | `argparse` via `ward/__main__.py` | `python -m ward check / trace` |
+| **CLI** | Manual parser in `ward/cli.py` | `python -m ward check / trace`; no argparse dependency |
 | **HTTP stub** | `http.server` (stdlib) | Port 8410, no external deps |
 | **Demo scripts** | Plain Python + `requests` | `demo/run_baseline.py`, `demo/run_ward.py` |
 | **Stretch viz** | `neo4j-viz` | Day 2–3 only, never blocks core |
-| **Serialization** | JSON (stdout) | All CLI output is machine-readable |
+| **Serialization** | Human text by default; `--json` for stdout | Both operations emit a JSON contract on request |
 
 **Zero external dependencies for core path.** `requests` only needed for demo scripts hitting the stub.
 
@@ -67,7 +67,7 @@ ward/
 ├── trace.py         → ward_trace(conn, step_id) → list[dict]
 │                      Returns: decision chain + evidence + agent
 │
-├── cli.py           → argparse router
+├── cli.py           → command router
 │                      check → check.py, trace → trace.py
 │
 └── __main__.py      → Entry point: python -m ward <cmd> <id>

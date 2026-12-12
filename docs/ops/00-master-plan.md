@@ -39,7 +39,7 @@ Three agents in parallel. Goal: code runs end-to-end by end of day.
 **1.2 Logic layer (Agent 2)**
 - `check.py` — STALE / CURRENT / NOT_FOUND
 - `trace.py` — backward traversal + unverifiable flag
-- `cli.py` — argparse router
+- `cli.py` — command router
 
 **1.3 Demo layer (Agent 3)**
 - `stub/server.py` — v1→410, v2→200

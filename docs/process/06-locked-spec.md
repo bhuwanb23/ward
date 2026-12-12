@@ -66,21 +66,38 @@ OPTIONAL MATCH (d)<-[:PRODUCED]-(origin_step:Step)-[:READ]->(e:Evidence)
 OPTIONAL MATCH (a:Agent)-[:PERFORMED]->(origin_step)
 OPTIONAL MATCH (d)-[:BASED_ON]->(direct_ev:Evidence)
 RETURN d.id AS decision, d.summary AS what_was_decided,
+       d.made_at AS decision_made_at,
        a.name AS decided_by,
        coalesce(direct_ev.id, e.id) AS evidence_id,
        coalesce(direct_ev.summary, e.summary) AS evidence_summary
 ```
 
+**Shipped extension — `--at YYYY-MM-DD`:** a flag on `trace`, not a third command. It answers whether the decision was current on the date the step acted. The canonical temporal annotation query is mirrored in `neo_db/queries/temporal_trace.cypher`:
+
+```cypher
+MATCH path = (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(newer:Decision)
+WHERE newer.made_at <= $at
+RETURN newer.id AS id, newer.made_at AS made_at,
+       newer.summary AS summary, length(path) AS hops
+ORDER BY newer.made_at DESC, hops ASC
+```
+
+Statuses: `CURRENT_AT_TIME` (no newer decision yet), `STALE_AT_TIME` (a newer decision already existed), `NOT_YET_MADE` (the decision itself did not exist on that date).
+
 ### Return contracts
 
 `ward_check(conn, decision_id) -> dict`:
 
-- NOT_FOUND → `{status: "NOT_FOUND", decision_id, message}` (existence check returns nothing)
-- STALE → `{status: "STALE", decision_id, current_decision, current_summary, hops_behind}`
-- CURRENT → `{status: "CURRENT", decision_id}` (exists, but no incoming `SUPERSEDES`)
+- NOT_FOUND → `{status: "NOT_FOUND", decision_id, message, action: "stop"}` (existence check returns nothing)
+- STALE → `{status: "STALE", decision_id, current_decision, current_summary, hops_behind, action: "redirect"}`
+- CURRENT → `{status: "CURRENT", decision_id, action: "proceed"}` (exists, but no incoming `SUPERSEDES`)
 
-`ward_trace(conn, step_id) -> list[dict]`, each item:
-`{decision, what_was_decided, decided_by, evidence_id, evidence_summary, verifiable: evidence_id is not None}`
+`ward_trace(conn, step_id, at=None) -> list[dict]`, each item:
+`{decision, what_was_decided, decision_made_at, decided_by, evidence_id, evidence_summary, unverifiable, temporal}`
+
+`temporal` is `None` unless `--at` is set; otherwise it carries `{at, status, current_decision, current_made_at, superseded_by, superseded_at, hops_behind}`.
+
+Both operations support `--json` for agent harnesses; `action` is one of `proceed`, `redirect`, or `stop`.
 
 ## 6. Locked technical decisions
 

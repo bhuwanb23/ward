@@ -658,6 +658,7 @@ The 90-second video is a produced motion-graphics edit built from real terminal 
 ### Accuracy guardrails
 
 - MCP guard integration is future work, not currently shipped.
+- `--at` and `--json` are shipped flags on `check` / `trace`, not new commands.
 - `ward viz` is optional and currently renders the Decision/SUPERSEDES view.
 - Ward demonstrates the mechanism on a seeded scenario; it does not claim to solve all multi-agent coordination problems.
 - The seeded demo shows one supersession hop; variable-length traversal was separately probe-verified at two hops.

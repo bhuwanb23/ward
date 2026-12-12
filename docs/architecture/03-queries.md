@@ -1,4 +1,4 @@
-# The two Cypher operations — FINAL
+# The two operations — and the temporal annotation
 
 Narrative source of truth: `../process/07-final-idea-document.md`. Technical spec: `../process/06-locked-spec.md`. API verification: `../research/07-api-assumption-checks.md`. Earlier query drafts are superseded.
 
@@ -68,6 +68,20 @@ Returns a list of dicts:
 
 Expected on the seeded graph: `trace step-3` → `dec-1`, Agent A, `ev-1`, verifiable; `trace step-4` → `dec-3`, null evidence, unverifiable.
 
+## 3. Temporal annotation — `ward trace --at YYYY-MM-DD`
+
+This is a flag on `trace`, not a third operation. It answers a different question from today's staleness: *was the decision current when the step acted?*
+
+```cypher
+MATCH path = (d:Decision {id: $decision_id})<-[:SUPERSEDES*1..]-(newer:Decision)
+WHERE newer.made_at <= $at
+RETURN newer.id AS id, newer.made_at AS made_at,
+       newer.summary AS summary, length(path) AS hops
+ORDER BY newer.made_at DESC, hops ASC
+```
+
+If the decision itself was made after `$at`, it is `NOT_YET_MADE`. If newer decisions exist on or before `$at`, it is `STALE_AT_TIME`; otherwise `CURRENT_AT_TIME`. The query is mirrored in `neo_db/queries/temporal_trace.cypher`.
+
 ## CLI shape (to build at Prototype)
 
 ```
@@ -75,9 +89,11 @@ python -m ward check dec-1     # STALE dec-1 -> dec-2 (hops_behind=1)
 python -m ward check dec-2     # CURRENT dec-2
 python -m ward check dec-999   # NOT_FOUND (stderr, exit 2)
 python -m ward trace step-3
+python -m ward trace step-3 --at 2026-11-20   # CURRENT_AT_TIME
+python -m ward check dec-1 --json             # action: redirect
 ```
 
-`ward/cli.py` uses argparse with `command ∈ {check, trace}` and `--store` defaulting to the committed `.rl`. Open the store with `relate.connect(path, read_only=True)` — **confirmed supported**.
+`ward/cli.py` routes `command ∈ {check, trace}` and defaults `--store` to the committed `.rl`. It uses a small manual argument parser, not argparse. Open the store with `relate.connect(path, read_only=True)` — **confirmed supported**. `--json` and `--at` are optional flags on the existing operations.
 
 ## Prototype verification list (Agent 2, ~2 minutes)
 
