@@ -165,7 +165,7 @@ Modest language about scope, confident language about mechanism. This is a credi
 ## 11. Stretch tiers — strict ordering
 
 - **Core (non-negotiable):** `ward check` + `ward trace` only.
-- **Stretch tier 1 — interactive HTML graph visualization, Days 2–3 only if slack exists:** `from relate.viz import to_visualization_graph` wrapping `neo4j-viz`; query `Decision` nodes + `SUPERSEDES` edges; stale red, current green; `VG.render()` → `ward_graph.html` that a judge can double-click; optional third command `python -m ward viz` clearly labeled non-core. Add `neo4j-viz` to requirements. Ships only after check/trace are working and tested; cut if it threatens the Day 3 README/prompts deadline; never appears in the video unless shots 1–6 are already clean.
+- **Stretch tier 1 — interactive HTML graph visualization (shipped):** `neo4j-viz`; query all nodes and all relationship types; color by label, with superseded Decisions red and current Decisions green; render `ward_graph.html` that a judge can double-click; optional third command `python -m ward viz` clearly labeled non-core. Ships only after check/trace are working and tested; never appears in the video unless shots 1–6 are already clean.
 - **Stretch tier 2 — read-only MCP server (shipped):** `ward/mcp_server.py` exposes `ward_check` and `ward_trace` over stdio. It has no network listener and adds no dependency.
 
 ## 12. Updated repo structure

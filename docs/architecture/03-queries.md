@@ -110,7 +110,7 @@ python -m ward trace step-3 --at 2026-11-20   # CURRENT_AT_TIME
 python -m ward check dec-1 --json             # action: redirect
 ```
 
-`ward/cli.py` routes `command ∈ {check, trace}` and defaults `--store` to the committed `.rl`. It uses a small manual argument parser, not argparse. Open the store with `relate.connect(path, read_only=True)` — **confirmed supported**. `--json` and `--at` are optional flags on the existing operations.
+`ward/cli.py` routes `command ∈ {check, trace}` and defaults `--store` to the committed `.rl`. It uses a small manual argument parser, not argparse. Open the store with `relate.connect(path, read_only=True)` — **confirmed supported**. `--json`, `--at`, and `--stale` are optional flags on the existing operations.
 
 ## Prototype verification list (Agent 2, ~2 minutes)
 

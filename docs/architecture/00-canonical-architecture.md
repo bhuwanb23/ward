@@ -214,9 +214,9 @@ Terminal Tab B (video recording):
 
 ```
 ward/visualize.py
-  → Query Decision nodes + SUPERSEDES rels
-  → Color: stale=red, current=green
-  → from relate.viz import to_visualization_graph
+  → Query all nodes + all relationship types
+  → Color by label; superseded=red, current=green
+  → Build neo4j-viz Node/Relationship objects
   → VG.render() → save ward_graph.html
   → python -m ward viz (optional third command)
 
