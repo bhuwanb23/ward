@@ -40,6 +40,16 @@ def list_decisions(conn):
     ]
 
 
+def list_stale(conn):
+    """Return every decision that is currently stale, with its current head."""
+    stale = []
+    for decision in list_decisions(conn):
+        result = ward_check(conn, decision["id"])
+        if result["status"] == "STALE":
+            stale.append(result)
+    return stale
+
+
 def ward_check(conn, decision_id):
     """Return NOT_FOUND, CURRENT, or STALE for ``decision_id``."""
     # 1) Existence check — a missing id must never read as CURRENT.

@@ -114,6 +114,18 @@ Act on dec-2, not dec-1.
 
 `NOT_FOUND` is a first-class result with its own exit code. A mistyped or invented ID can never accidentally fall through to `CURRENT`.
 
+## `ward check --stale` — batch audit
+
+A session may hold many cached decisions. The batch audit checks all of them in one pass and returns only the stale ones:
+
+```text
+$ python -m ward check --stale
+STALE decisions: 1
+  dec-1  →  dec-2  (1 hop behind)
+```
+
+`--json` returns the same list for an agent harness.
+
 ## `ward trace` — the forensic reconstruction
 
 After something goes wrong, Ward walks backward from a step through:
@@ -443,6 +455,8 @@ Relate permits one writable process per store. Ward is consequently designed aro
 | **Supersession awareness during tracing** | `ward trace step-3` notes that the decision originally used has since been superseded. |
 | **Time-travel provenance** | `ward trace step-3 --at 2026-11-20` reports `CURRENT_AT_TIME`; `--at 2026-12-03` reports `STALE_AT_TIME`. This separates agent error from world change. |
 | **Machine-readable agent contract** | `ward check dec-1 --json` returns `status`, `current_decision`, `hops_behind`, and `action: redirect`; no prose parsing required. |
+| **Batch stale audit** | `ward check --stale` checks every decision in one pass and returns only the stale ones, with their current heads. |
+| **Full provenance view** | `ward viz` renders all 15 nodes, all 20 relationships, and all 8 relationship types as an interactive HTML graph. |
 | **MCP agent interface** | `python -m ward.mcp_server` exposes the same two operations as read-only MCP tools; no new dependency and no network listener. |
 | **Deterministic, reproducible store** | Fixed IDs and `MERGE` writes preserve the seeded graph across rebuilds. |
 | **Zero-database-server inspection** | Judges can clone `ward.rl` and query it with the Relate CLI, Python client, or MCP. |
@@ -536,7 +550,7 @@ Ward's current scope is deliberately focused: a CLI/library staleness guard and 
 | Priority | Next step | Intended outcome |
 |---|---|---|
 | **1. Guard-in-the-loop policy** | The MCP server is shipped; next, add per-harness policy that automatically blocks or redirects on `STALE`. | Make the check mandatory, not just available. |
-| **2. Fuller provenance visualization** | Extend `ward viz` beyond `Decision` and `SUPERSEDES` to include Steps, Agents, Evidence, and `USED_DECISION` paths. | Make forensic reconstruction explorable as an interactive graph. |
+| **2. Interactive graph filtering** | The full provenance view now includes Steps, Agents, Evidence, and all relationship types; next, add search and filters for larger graphs. | Keep the view usable as the graph grows. |
 | **3. Multi-hop demo scenario** | Seed a three-decision supersession chain. | Demonstrate `hops_behind > 1` and automatic resolution to the current head. |
 | **4. Workflow ingestion** | Record decisions, evidence, and supersessions from issue trackers, chat discussions, CI annotations, and agent sessions. | Replace hand-seeded scenarios with continuously captured provenance. |
 | **5. Policy-aware actions** | Map Ward states to harness policies. | `CURRENT` proceeds, `STALE` redirects, and `NOT_FOUND` stops for correction. |
@@ -612,6 +626,9 @@ python -m ward check dec-1 --json
 python -m ward check dec-2
 # CURRENT dec-2
 
+python -m ward check --stale
+# STALE decisions: 1 — dec-1 → dec-2
+
 # Forensic trace
 python -m ward trace step-3
 # Verified provenance, with a superseded-by note
@@ -625,6 +642,10 @@ python -m ward trace step-3 --at 2026-11-20
 
 python -m ward trace step-3 --at 2026-12-03
 # STALE_AT_TIME — dec-2 had superseded it on 2026-12-02
+
+# Optional full provenance view
+python -m ward viz
+# writes ward_graph.html — 15 nodes, 20 relationships
 
 # Inspect the committed Relate store directly
 relate --database ward.rl --read-only --mode table \
@@ -666,6 +687,6 @@ The 90-second video is a produced motion-graphics edit built from real terminal 
 
 - The read-only MCP server is shipped; automatic policy enforcement inside third-party harnesses is future work.
 - `--at` and `--json` are shipped flags on `check` / `trace`, not new commands.
-- `ward viz` is optional and currently renders the Decision/SUPERSEDES view.
+- `ward viz` is optional and renders the full 15-node, 20-relationship graph.
 - Ward demonstrates the mechanism on a seeded scenario; it does not claim to solve all multi-agent coordination problems.
 - The seeded demo shows one supersession hop; variable-length traversal was separately probe-verified at two hops.

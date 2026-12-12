@@ -82,7 +82,15 @@ ORDER BY newer.made_at DESC, hops ASC
 
 If the decision itself was made after `$at`, it is `NOT_YET_MADE`. If newer decisions exist on or before `$at`, it is `STALE_AT_TIME`; otherwise `CURRENT_AT_TIME`. The query is mirrored in `neo_db/queries/temporal_trace.cypher`.
 
-## 4. MCP interface
+## 4. Batch stale audit — `ward check --stale`
+
+This is a flag on `check`, not a new operation. It runs the existing staleness check for every Decision and returns only the `STALE` results, ordered by decision ID. `--json` returns `{status, count, decisions}`. The command still exits 0 on success; the per-row `action` tells the caller what to do.
+
+## 5. Full graph view — `ward viz`
+
+The optional view now loads all nodes and all relationships, not only Decisions and `SUPERSEDES`. Node colors follow label; superseded Decisions are red and current Decisions are green. Relationship captions use the relationship type. It remains a read-only convenience, not a third core operation.
+
+## 6. MCP interface
 
 `ward/mcp_server.py` exposes the same two operations as read-only MCP tools over stdio:
 

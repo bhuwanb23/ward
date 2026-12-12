@@ -21,7 +21,7 @@ Relate, the embedded Cypher graph database (relatedb.ai). The persisted store is
 
 ## Project rules for Ward
 
-- Scope is locked: exactly two core operations — `ward check <decision_id>` and `ward trace <step_id>`. `ward viz` is an optional read-only visualization authorized as Phase 2 stretch; it is not a third core operation. `--at` and `--json` are flags on those operations, not new commands. The read-only MCP server (`ward/mcp_server.py`) exposes those same two operations as tools; it is not a third operation.
+- Scope is locked: exactly two core operations — `ward check <decision_id>` and `ward trace <step_id>`. `ward viz` is an optional read-only visualization authorized as Phase 2 stretch; it is not a third core operation. `--at`, `--json`, and `--stale` are flags on those operations, not new commands. The read-only MCP server (`ward/mcp_server.py`) exposes those same two operations as tools; it is not a third operation.
 - `SUPERSEDES` points newer → older (`dec-2 → dec-1`); `ward check` walks incoming edges. This reverses the provisional scaffold.
 - The canonical Cypher is in `docs/process/06-locked-spec.md`, mirrored in `neo_db/queries/`.
 - The baseline `decisions.md` stays wrong on purpose — it is the control in the demo.

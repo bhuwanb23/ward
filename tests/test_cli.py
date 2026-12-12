@@ -84,3 +84,27 @@ def test_cli_trace_json_includes_temporal_view():
     payload = json.loads(result.stdout)
     assert payload["summary"]["at"] == "2026-11-20"
     assert payload["decisions"][0]["temporal"]["status"] == "CURRENT_AT_TIME"
+
+
+def test_cli_stale_audit():
+    result = run("check", "--stale")
+    assert result.returncode == 0
+    assert "STALE decisions: 1" in result.stdout
+    assert "dec-1" in result.stdout
+    assert "dec-2" in result.stdout
+
+
+def test_cli_stale_audit_json():
+    result = run("check", "--stale", "--json")
+    assert result.returncode == 0
+    payload = json.loads(result.stdout)
+    assert payload["status"] == "STALE"
+    assert payload["count"] == 1
+    assert payload["decisions"][0]["decision_id"] == "dec-1"
+    assert payload["decisions"][0]["current_decision"] == "dec-2"
+
+
+def test_cli_stale_audit_rejects_extra_id():
+    result = run("check", "--stale", "dec-1")
+    assert result.returncode == 1
+    assert "takes no id" in result.stderr

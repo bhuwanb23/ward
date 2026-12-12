@@ -30,6 +30,7 @@ No database server, no account, no API key, and no build step. The persistent st
 git clone https://github.com/bhuwanb23/ward.git && cd ward
 python -m pip install -r requirements.txt
 python -m ward check dec-1          # STALE → dec-2 (1 hop behind)
+python -m ward check --stale        # audit every decision at once
 python -m ward trace step-4         # UNVERIFIABLE — no evidence recorded
 python -m ward trace step-3 --at 2026-11-20   # CURRENT_AT_TIME — justified then
 ```
@@ -121,6 +122,18 @@ This is the difference between **agent error** and **world change**. On Nov 20, 
 <p align="center">
   <img src="assets/diagrams/temporal-trace.png" alt="Time-travel trace: justified at one date, stale at another" width="100%">
 </p>
+
+### Batch stale audit
+
+A session may hold many cached decisions. `check --stale` audits all of them in one pass and returns only the ones that need action:
+
+```text
+$ python -m ward check --stale
+STALE decisions: 1
+  dec-1  →  dec-2  (1 hop behind)
+```
+
+`--json` returns the same results as a machine-readable list. The command still exits 0 when it succeeds; the returned `action` field tells the agent what to do.
 
 The guard and the forensics are not two tools bolted together. They are two Cypher-backed operations on the same graph. The schema that makes staleness detection possible is the same schema that makes provenance reconstruction possible.
 
@@ -253,7 +266,7 @@ Relate store  (ward.rl — single-file, append-only, one writer, read-only copie
 - **Three states:** `NOT_FOUND` is a first-class result with its own exit code — a missing ID never silently reads as `CURRENT`.
 - **Single writer, sequential sessions:** a deliberate design choice. Most real staleness bugs happen between sessions, not as a simultaneous-write race. Relate's `read_only=True` connections still allow concurrent readers.
 - **Append-only store:** decisions are superseded, never deleted. Full history remains queryable, which is what makes forensic trace possible at any point in time.
-- **Optional visualization:** `python -m ward viz` writes `ward_graph.html`, an interactive Decision/`SUPERSEDES` view. It is a read-only convenience, not a third core operation. It ships only after `check` and `trace` are clean and never blocks them.
+- **Optional full-graph view:** `python -m ward viz` writes `ward_graph.html`, an interactive view of all 15 nodes and 20 relationships. Decisions are red when superseded and green when current; every relationship type is labeled. It is a read-only convenience, not a third core operation.
 
 ---
 

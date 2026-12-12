@@ -1,7 +1,8 @@
-"""Optional `ward viz` — interactive HTML graph of Decisions and SUPERSEDES edges.
+"""Optional `ward viz` — interactive HTML view of the full Ward graph.
 
-This is a convenience view, not a third core operation. It ships only as the
-Phase 2 stretch tier and must never block `check` or `trace`.
+This is a read-only convenience view, not a third core operation. It shows all
+node labels and all relationship types, so a judge can inspect the provenance
+structure that `check` and `trace` traverse.
 """
 
 import sys
@@ -12,33 +13,85 @@ import relate
 DEFAULT_STORE = "ward.rl"
 OUTPUT = "ward_graph.html"
 
-DECISIONS_QUERY = """
-MATCH (d:Decision)
-RETURN d.id AS id, d.summary AS summary, d.status AS status
-ORDER BY d.id
+NODES_QUERY = """
+MATCH (n)
+RETURN labels(n)[0] AS label,
+       n.id AS id,
+       n.name AS name,
+       n.summary AS summary,
+       n.status AS status,
+       n.started AS started,
+       n.label AS run_label,
+       n.display_name AS display_name,
+       n.role AS role
+ORDER BY label, id
 """
 
-SUPERSEDES_QUERY = """
-MATCH (newer:Decision)-[:SUPERSEDES]->(older:Decision)
-RETURN newer.id AS source, older.id AS target
-ORDER BY source, target
+RELATIONSHIPS_QUERY = """
+MATCH (a)-[r]->(b)
+RETURN a.id AS source, b.id AS target, type(r) AS type
+ORDER BY source, target, type
 """
+
+NODE_COLORS = {
+    "Task": "purple",
+    "Run": "blue",
+    "Step": "teal",
+    "Agent": "orange",
+    "Evidence": "green",
+    "Decision": "green",
+}
+
+
+def _short(text, limit=52):
+    if not text:
+        return ""
+    text = str(text)
+    if len(text) <= limit:
+        return text
+    return text[: limit - 1] + "…"
+
+
+def _caption(node):
+    label = node["label"]
+    node_id = node["id"]
+
+    if label == "Task":
+        detail = node["name"]
+    elif label == "Run":
+        detail = node["run_label"] or node["started"]
+    elif label == "Step":
+        detail = node["name"]
+    elif label == "Agent":
+        detail = node["display_name"] or node["name"]
+        if node["role"]:
+            detail = f"{detail} ({node['role']})" if detail else node["role"]
+    elif label == "Decision":
+        detail = node["summary"]
+    elif label == "Evidence":
+        detail = node["summary"]
+    else:
+        detail = node["name"] or node["summary"]
+
+    detail = _short(detail)
+    return f"{node_id} — {detail}" if detail else node_id
+
+
+def _color(node):
+    if node["label"] == "Decision":
+        status = (node["status"] or "").lower()
+        return "red" if status == "superseded" else "green"
+    return NODE_COLORS.get(node["label"], "gray")
 
 
 def _load_graph(store):
     conn = relate.connect(store, read_only=True)
     try:
-        decisions = [
-            {"id": row["id"], "summary": row["summary"], "status": row["status"]}
-            for row in conn.execute(DECISIONS_QUERY)
-        ]
-        edges = [
-            {"source": row["source"], "target": row["target"]}
-            for row in conn.execute(SUPERSEDES_QUERY)
-        ]
+        nodes = list(conn.execute(NODES_QUERY))
+        edges = list(conn.execute(RELATIONSHIPS_QUERY))
     finally:
         conn.close()
-    return decisions, edges
+    return nodes, edges
 
 
 def generate_viz(store=DEFAULT_STORE, output=OUTPUT):
@@ -63,38 +116,35 @@ def generate_viz(store=DEFAULT_STORE, output=OUTPUT):
 
     print("[ward] Querying store...")
     try:
-        decisions, edges = _load_graph(store)
+        nodes_data, edges = _load_graph(store)
     except Exception as exc:
         print(f"ERROR: Could not read store '{store}': {exc}", file=sys.stderr)
         return 1
 
-    if not decisions:
-        print("No Decision nodes found in store.")
+    if not nodes_data:
+        print("No nodes found in store.")
         return 0
 
     print(
-        f"[ward] Found {len(decisions)} Decision nodes, "
-        f"{len(edges)} SUPERSEDES relationship(s)"
+        f"[ward] Found {len(nodes_data)} nodes, "
+        f"{len(edges)} relationships"
     )
 
-    nodes = []
-    for decision in decisions:
-        status = (decision["status"] or "").lower()
-        color = "red" if status == "superseded" else "green"
-        caption = decision["id"]
-        if decision["summary"]:
-            summary = decision["summary"]
-            if len(summary) > 40:
-                summary = summary[:39] + "…"
-            caption += f" — {summary}"
-        nodes.append(Node(id=decision["id"], caption=caption, color=color))
+    nodes = [
+        Node(
+            id=node["id"],
+            caption=_caption(node),
+            color=_color(node),
+        )
+        for node in nodes_data
+    ]
 
     relationships = [
         Relationship(
-            id=f"{edge['source']}->{edge['target']}",
+            id=f"{edge['source']}->{edge['target']}:{edge['type']}",
             source=edge["source"],
             target=edge["target"],
-            caption="SUPERSEDES",
+            caption=edge["type"],
         )
         for edge in edges
     ]

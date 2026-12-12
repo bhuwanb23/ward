@@ -3,6 +3,7 @@
     python -m ward check <decision_id> [--verbose]
     python -m ward trace <step_id> [--verbose] [--at YYYY-MM-DD]
     python -m ward check --list
+    python -m ward check --stale
     python -m ward viz
 
 Exit codes: 0 success, 1 usage/runtime/store error, 2 entity not found.
@@ -15,7 +16,7 @@ from pathlib import Path
 
 import relate
 
-from .check import list_decisions, ward_check
+from .check import list_decisions, list_stale, ward_check
 from .trace import get_step, ward_trace
 
 DEFAULT_STORE = "ward.rl"
@@ -26,6 +27,7 @@ Commands:
   check <decision_id>   Check if a decision is current or stale
   trace <step_id>       Trace the provenance of a step's decisions
   check --list          List all decision IDs
+  check --stale         List every stale decision and its current head
   viz                   Write an interactive HTML graph (optional)
 
 Options:
@@ -125,6 +127,36 @@ def _render_list(rows, json_output=False):
     print("Decision IDs:")
     for row in rows:
         print(f"  {row['id']}  [{row['status'] or '—'}]  {row['summary']}")
+
+
+def _render_stale(rows, json_output=False):
+    if json_output:
+        print(
+            json.dumps(
+                {
+                    "status": "STALE" if rows else "CURRENT",
+                    "count": len(rows),
+                    "decisions": rows,
+                },
+                indent=2,
+                ensure_ascii=False,
+            )
+        )
+        return 0
+
+    if not rows:
+        print("No stale decisions.")
+        return 0
+
+    print(f"STALE decisions: {len(rows)}")
+    for row in rows:
+        hops = row["hops_behind"]
+        unit = "hop" if hops == 1 else "hops"
+        print(
+            f"  {row['decision_id']}  →  {row['current_decision']}  "
+            f"({hops} {unit} behind)"
+        )
+    return 0
 
 
 def _render_check_verbose(result):
@@ -427,7 +459,11 @@ def main(argv=None):
             return 1
         return _run_viz(store)
 
-    if command == "check" and len(args) == 2 and args[1] == "--list":
+    if command == "check" and len(args) >= 2 and args[1] in ("--list", "--stale"):
+        if len(args) > 2:
+            print("ERROR: check --list/--stale takes no id.", file=sys.stderr)
+            _print_usage(sys.stderr)
+            return 1
         if at:
             print("ERROR: --at is only supported by trace.", file=sys.stderr)
             return 1
@@ -435,7 +471,10 @@ def main(argv=None):
         if conn is None:
             return code
         try:
-            _render_list(list_decisions(conn), json_output=json_output)
+            if args[1] == "--list":
+                _render_list(list_decisions(conn), json_output=json_output)
+            else:
+                _render_stale(list_stale(conn), json_output=json_output)
             return 0
         except Exception as exc:
             print(f"ERROR: {exc}", file=sys.stderr)

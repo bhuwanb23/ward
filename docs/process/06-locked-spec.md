@@ -58,6 +58,8 @@ LIMIT 1
 
 Three output states: `STALE`, `CURRENT`, `NOT_FOUND`. CLI: STALE → `STALE dec-1 -> dec-2 (hops_behind=1)`; CURRENT → `CURRENT dec-2`; NOT_FOUND → single-line error to stderr, exit code 2 recommended.
 
+**Shipped audit flag — `check --stale`:** run the same staleness check for every Decision and return only the stale rows. It is a flag, not a third operation. `--json` returns `{status, count, decisions}`.
+
 ### `ward trace` (provenance reconstruction)
 
 ```cypher
@@ -98,6 +100,10 @@ Statuses: `CURRENT_AT_TIME` (no newer decision yet), `STALE_AT_TIME` (a newer de
 `temporal` is `None` unless `--at` is set; otherwise it carries `{at, status, current_decision, current_made_at, superseded_by, superseded_at, hops_behind}`.
 
 Both operations support `--json` for agent harnesses; `action` is one of `proceed`, `redirect`, or `stop`.
+
+`list_stale(conn) -> list[dict]` returns the same row shape as `ward_check` for every stale decision. `check --stale` prints those rows; `--json` wraps them as `{status, count, decisions}`.
+
+The optional `ward viz` now loads all nodes and all relationship types. It is a read-only convenience, not a core operation.
 
 ## 6. Locked technical decisions
 

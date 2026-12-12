@@ -3,7 +3,7 @@
 import pytest
 import relate
 
-from ward.check import list_decisions, ward_check
+from ward.check import list_decisions, list_stale, ward_check
 from ward.schema import NODE_TYPES, RELATIONSHIP_TYPES, create_schema
 from ward.seed import seed
 from ward.trace import ward_trace
@@ -62,6 +62,13 @@ def test_check_reports_not_found_for_unknown_id(conn):
 
 def test_list_decisions_returns_all_three(conn):
     assert [d["id"] for d in list_decisions(conn)] == ["dec-1", "dec-2", "dec-3"]
+
+
+def test_list_stale_returns_only_dec1(conn):
+    stale = list_stale(conn)
+    assert [row["decision_id"] for row in stale] == ["dec-1"]
+    assert stale[0]["current_decision"] == "dec-2"
+    assert stale[0]["action"] == "redirect"
 
 
 def test_trace_reconstructs_verified_provenance(conn):
