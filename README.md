@@ -35,6 +35,9 @@ python -m ward check --coverage     # stale and unverified decisions
 python -m ward trace step-4         # UNVERIFIABLE — no evidence recorded
 python -m ward trace step-3 --handoff  # next-agent brief
 python -m ward trace step-3 --at 2026-11-20   # CURRENT_AT_TIME — justified then
+python -m ward dashboard --open       # read-only dashboard at http://127.0.0.1:8500/
+python -m ward trace step-3 --report trace-step-3.html  # shareable HTML report
+python demo/scale_probe.py            # 500-decision chain resolves to the head
 ```
 
 Inspect the graph directly with Relate:
@@ -137,7 +140,7 @@ STALE decisions: 1
 
 `--json` returns the same results as a machine-readable list. The command exits 0 when it succeeds; the returned `action` field tells the agent what to do. Add `--fail-on-stale` to make a stale result exit 3 for CI.
 
-### Ten gallery-inspired additions
+### Twelve gallery-inspired additions
 
 I reviewed the [Relate hackathon gallery](https://relate.devpost.com/project-gallery) and adjacent agent-memory hackathons. These projects repeat six useful patterns: show the path, show the blast radius, hand off to the next agent, admit uncertainty, fail in CI, and expose read-only context over MCP. Ward now uses ten of those ideas without adding a third operation.
 
@@ -153,6 +156,8 @@ I reviewed the [Relate hackathon gallery](https://relate.devpost.com/project-gal
 | 8 | CI evidence gate | `--fail-on-unverifiable` exits 3 |
 | 9 | MCP resources | `ward://decisions`, `ward://schema` |
 | 10 | MCP prompts | `check-before-edit`, `handoff-after-step` |
+| 11 | Dashboard | `python -m ward dashboard` — read-only local UI over the same two operations |
+| 12 | HTML report | `trace --report FILE` — one self-contained provenance file |
 
 Sources and rejected ideas are in [`docs/research/09-hackathon-gallery-features.md`](docs/research/09-hackathon-gallery-features.md).
 
@@ -290,6 +295,8 @@ Relate store  (ward.rl — single-file, append-only, one writer, read-only copie
 - **Single writer, sequential sessions:** a deliberate design choice. Most real staleness bugs happen between sessions, not as a simultaneous-write race. Relate's `read_only=True` connections still allow concurrent readers.
 - **Append-only store:** decisions are superseded, never deleted. Full history remains queryable, which is what makes forensic trace possible at any point in time.
 - **Optional full-graph view:** `python -m ward viz` writes `ward_graph.html`, an interactive view of all 15 nodes and 20 relationships. Decisions are red when superseded and green when current; every relationship type is labeled. It is a read-only convenience, not a third core operation.
+- **Optional dashboard:** `python -m ward dashboard [--port N] [--open]` serves `dashboard/` from `ward/dashboard_server.py` on `127.0.0.1` (default port 8500). It reuses `ward_check`, `ward_trace`, and `coverage_report` verbatim — read-only, no new operation, no CDN. `trace --report FILE` writes a standalone HTML report via `ward/report.py`.
+- **Scale probe:** `python demo/scale_probe.py` builds an in-memory 500-decision chain and shows the oldest decision resolving to the head with `hops_behind=499`.
 
 ---
 
@@ -319,6 +326,17 @@ python demo/run_baseline.py && python demo/run_ward.py       # 410 vs 200
 Or run the whole 410 → 200 sequence with one command: `python demo/run_all.py`
 (it starts and stops the local stub for you).
 
+The same two operations, as a local read-only dashboard (stdlib server in
+`ward/dashboard_server.py`, frontend in `dashboard/` — bind `127.0.0.1`,
+store opened read-only per request):
+
+```bash
+python -m ward dashboard              # http://127.0.0.1:8500/
+python -m ward dashboard --port 9000 --open
+python -m ward trace step-3 --report trace-step-3.html   # standalone HTML report
+python demo/scale_probe.py            # 500-hop chain, in-memory probe
+```
+
 Direct inspection — no setup, no database server:
 
 ```bash
@@ -344,7 +362,7 @@ That pairing is the project. The closest adjacent entry, Supersede, is revision-
 
 ## Repository at a glance
 
-`ward/` — core logic, CLI, and read-only MCP server &nbsp;·&nbsp; `stub/` — payment API stub &nbsp;·&nbsp; `demo/` — baseline, guarded run, video script &nbsp;·&nbsp; `neo_db/` — schema and canonical Cypher &nbsp;·&nbsp; `prompts/` — prompts used with Relate &nbsp;·&nbsp; `assets/` — brand and diagram source SVGs with 2× PNGs &nbsp;·&nbsp; `docs/` — research and design trail.
+`ward/` — core logic, CLI, read-only MCP server, dashboard server, and HTML report &nbsp;·&nbsp; `dashboard/` — dashboard frontend (HTML/CSS/JS, no CDN) &nbsp;·&nbsp; `stub/` — payment API stub &nbsp;·&nbsp; `demo/` — baseline, guarded run, video script &nbsp;·&nbsp; `neo_db/` — schema and canonical Cypher &nbsp;·&nbsp; `prompts/` — prompts used with Relate &nbsp;·&nbsp; `assets/` — brand and diagram source SVGs with 2× PNGs &nbsp;·&nbsp; `docs/` — research and design trail.
 
 ## Where the data lives
 

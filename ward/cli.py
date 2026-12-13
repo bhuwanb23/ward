@@ -7,6 +7,8 @@
     python -m ward check --coverage
     python -m ward check --manifest FILE
     python -m ward viz
+    python -m ward dashboard [--port N] [--open]
+    python -m ward trace <step_id> --report FILE
 
 Exit codes: 0 success, 1 usage/runtime/store error, 2 entity not found,
             3 policy failure from --fail-on-stale/--fail-on-unverifiable.
@@ -39,11 +41,15 @@ Commands:
   check --coverage      Audit stale and unverified decisions
   check --manifest FILE Audit the decision IDs listed in a file
   viz                   Write an interactive HTML graph (optional)
+  dashboard             Serve the read-only dashboard (optional)
 
 Options:
   --verbose             Show traversal / provenance detail
   --json                Emit a machine-readable JSON result
   --at YYYY-MM-DD       Trace decisions as they stood on that date (trace only)
+  --report FILE         Write a standalone HTML trace report (trace only)
+  --port N              Dashboard port (default: 8500; dashboard only)
+  --open                Open the dashboard in a browser (dashboard only)
   --handoff             Print a compact brief for the next agent (trace only)
   --fail-on-stale       Exit 3 when a check finds a stale decision
   --fail-on-unverifiable Exit 3 when a trace finds an evidence gap
@@ -56,7 +62,9 @@ Examples:
   python -m ward check --stale --fail-on-stale
   python -m ward trace step-3
   python -m ward trace step-3 --handoff --json
-  python -m ward trace step-3 --at 2026-11-20"""
+  python -m ward trace step-3 --at 2026-11-20
+  python -m ward trace step-3 --report trace-step-3.html
+  python -m ward dashboard --open"""
 
 
 def _reconfigure_streams():
@@ -634,6 +642,12 @@ def _run_viz(store):
     return generate_viz(store)
 
 
+def _run_dashboard(store, port, open_browser):
+    from .dashboard_server import serve
+
+    return serve(store, port=port, open_browser=open_browser)
+
+
 def main(argv=None):
     _reconfigure_streams()
     args = list(sys.argv[1:] if argv is None else argv)
@@ -686,6 +700,36 @@ def main(argv=None):
             return 1
         del args[index : index + 2]
 
+    report_path = None
+    if "--report" in args:
+        index = args.index("--report")
+        if index + 1 >= len(args):
+            print("ERROR: --report requires a file path", file=sys.stderr)
+            return 1
+        report_path = args[index + 1]
+        del args[index : index + 2]
+
+    dashboard_port = 8500
+    dashboard_port_given = "--port" in args
+    if dashboard_port_given:
+        index = args.index("--port")
+        if index + 1 >= len(args):
+            print("ERROR: --port requires a number", file=sys.stderr)
+            return 1
+        try:
+            dashboard_port = int(args[index + 1])
+        except ValueError:
+            print("ERROR: --port must be an integer", file=sys.stderr)
+            return 1
+        if not 0 <= dashboard_port <= 65535:
+            print("ERROR: --port must be between 0 and 65535", file=sys.stderr)
+            return 1
+        del args[index : index + 2]
+
+    open_browser = "--open" in args
+    if open_browser:
+        args = [arg for arg in args if arg != "--open"]
+
     if "--help" in args or "-h" in args:
         _print_usage(sys.stdout)
         return 0
@@ -700,7 +744,7 @@ def main(argv=None):
         return 1
 
     command = args[0]
-    if command not in ("check", "trace", "viz"):
+    if command not in ("check", "trace", "viz", "dashboard"):
         print(f"ERROR: Unknown command '{command}'", file=sys.stderr)
         _print_usage(sys.stderr)
         return 1
@@ -708,6 +752,31 @@ def main(argv=None):
     if manifest_path is not None and command != "check":
         print("ERROR: --manifest is check-only.", file=sys.stderr)
         return 1
+
+    if report_path is not None and command != "trace":
+        print("ERROR: --report is trace-only.", file=sys.stderr)
+        return 1
+
+    if dashboard_port_given and command != "dashboard":
+        print("ERROR: --port is dashboard-only.", file=sys.stderr)
+        return 1
+
+    if open_browser and command != "dashboard":
+        print("ERROR: --open is dashboard-only.", file=sys.stderr)
+        return 1
+
+    if command == "dashboard":
+        if len(args) > 1:
+            print("ERROR: dashboard takes no id.", file=sys.stderr)
+            _print_usage(sys.stderr)
+            return 1
+        if at:
+            print("ERROR: --at is only supported by trace.", file=sys.stderr)
+            return 1
+        if json_output or verbose or fail_on_stale or fail_on_unverifiable or handoff or manifest_path or report_path:
+            print("ERROR: policy/render flags are not supported by dashboard.", file=sys.stderr)
+            return 1
+        return _run_dashboard(store, dashboard_port, open_browser)
 
     if command == "viz":
         if len(args) > 1:
@@ -813,6 +882,9 @@ def main(argv=None):
     if command == "check" and (handoff or fail_on_unverifiable):
         print("ERROR: --handoff/--fail-on-unverifiable are trace-only.", file=sys.stderr)
         return 1
+    if report_path is not None and (json_output or handoff or verbose):
+        print("ERROR: --report cannot be combined with --json/--handoff/--verbose.", file=sys.stderr)
+        return 1
     if command == "trace" and fail_on_stale:
         print("ERROR: --fail-on-stale is check-only.", file=sys.stderr)
         return 1
@@ -849,9 +921,23 @@ def main(argv=None):
                 print("Expected a Step ID such as step-3.", file=sys.stderr)
             return 2
 
+        rows = ward_trace(conn, identifier, at=at)
+        if report_path is not None:
+            from .report import build_report
+
+            try:
+                Path(report_path).write_text(
+                    build_report(step, rows, at=at), encoding="utf-8"
+                )
+            except OSError as exc:
+                print(f"ERROR: could not write report: {exc}", file=sys.stderr)
+                return 1
+            print(f"Report written: {report_path}")
+            unverifiable = sum(1 for row in rows if row["unverifiable"])
+            return 3 if fail_on_unverifiable and unverifiable else 0
         return _render_trace(
             step,
-            ward_trace(conn, identifier, at=at),
+            rows,
             verbose=verbose,
             at=at,
             json_output=json_output,

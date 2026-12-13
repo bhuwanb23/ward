@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ward Dashboard — guard before, forensics after</title>
+  <link rel="stylesheet" href="/app.css">
+</head>
+
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="shield" aria-hidden="true">
+        <svg viewBox="0 0 48 48" role="img" aria-label="Ward shield">
+          <path d="M24 4 40 10v14c0 10-7 16-16 20C17 40 8 34 8 24V10Z" fill="none" stroke="#eaf2ff" stroke-width="3" />
+          <path d="M15 18l5 10 4-7 4 7 5-10" fill="none" stroke="#7dd3fc" stroke-width="3" stroke-linejoin="round" />
+          <circle cx="15" cy="18" r="3" fill="#7dd3fc" />
+          <circle cx="24" cy="21" r="3" fill="#34d399" />
+          <circle cx="33" cy="18" r="3" fill="#38bdf8" />
+        </svg>
+      </div>
+      <div>
+        <div class="brand-name">ward</div>
+        <div class="brand-sub">Connected context guard</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="store-pill" id="store-pill">ward.rl · read-only</span>
+      <span class="status-dot" id="api-status" title="API status"></span>
+    </div>
+  </header>
+
+  <section class="hero">
+    <p class="eyebrow">Relate-backed guard and forensic trace</p>
+    <h1>The graph knew.<br>The flat file didn’t.</h1>
+    <p class="hero-copy">
+      Run <code>ward check</code> before an agent acts on a shared decision.
+      Run <code>ward trace</code> after a step to reconstruct what it believed,
+      which agent decided it, and which evidence supports it.
+    </p>
+    <div class="demo-strip" aria-label="Demo result">
+      <div class="demo-card fail">
+        <span class="demo-kicker">Flat decisions.md</span>
+        <strong>410 Gone</strong>
+        <span>/api/v1/charge</span>
+      </div>
+      <div class="demo-arrow" aria-hidden="true">→</div>
+      <div class="demo-card pass">
+        <span class="demo-kicker">Ward check redirects</span>
+        <strong>200 OK</strong>
+        <span>/api/v2/charge</span>
+      </div>
+    </div>
+  </section>
+
+  <section class="kpis" id="kpis" aria-label="Graph summary">
+    <div class="kpi"><b id="kpi-decisions">–</b><span>Decisions</span></div>
+    <div class="kpi"><b class="bad" id="kpi-stale">–</b><span>Stale</span></div>
+    <div class="kpi"><b class="warn" id="kpi-unverified">–</b><span>Unverified</span></div>
+    <div class="kpi"><b id="kpi-nodes">–</b><span>Nodes</span></div>
+    <div class="kpi"><b id="kpi-edges">–</b><span>Relationships</span></div>
+  </section>
+
+  <main class="layout">
+    <section class="panel graph-panel">
+      <div class="panel-head">
+        <div>
+          <h2>Decision graph</h2>
+          <p>Click a node. Decisions run check. Steps run trace.</p>
+        </div>
+        <div class="legend" aria-label="Legend">
+          <span><i class="dot dot-current"></i>Current</span>
+          <span><i class="dot dot-stale"></i>Stale</span>
+          <span><i class="dot dot-unverified"></i>Unverified</span>
+        </div>
+      </div>
+      <div class="graph-wrap">
+        <svg id="graph" viewBox="0 0 1100 620" role="img" aria-label="Ward property graph"></svg>
+        <div class="graph-hint">Drag nodes · Scroll to zoom · Click to inspect</div>
+      </div>
+      <div class="node-detail" id="node-detail">
+        <p class="muted">Select a node to see its details here.</p>
+      </div>
+    </section>
+
+    <aside class="side">
+      <section class="panel">
+        <div class="panel-head compact">
+          <div>
+            <h2>Guard — ward check</h2>
+            <p>Ask before an agent relies on a decision.</p>
+          </div>
+        </div>
+        <form id="check-form" class="action-form">
+          <label for="check-input">Decision ID</label>
+          <div class="input-row">
+            <input id="check-input" value="dec-1" autocomplete="off" spellcheck="false">
+            <button type="submit">Check</button>
+          </div>
+          <div class="quick-row" id="check-quick"></div>
+        </form>
+        <div id="check-result" class="result" aria-live="polite">
+          <p class="muted">No check run yet.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head compact">
+          <div>
+            <h2>Forensics — ward trace</h2>
+            <p>Rebuild what a step believed.</p>
+          </div>
+        </div>
+        <form id="trace-form" class="action-form">
+          <label for="trace-input">Step ID</label>
+          <div class="input-row">
+            <input id="trace-input" value="step-3" autocomplete="off" spellcheck="false">
+            <button type="submit">Trace</button>
+          </div>
+          <label for="at-input">Optional date — as-of view</label>
+          <input id="at-input" type="date" value="">
+          <div class="quick-row" id="trace-quick"></div>
+        </form>
+        <div id="trace-result" class="result" aria-live="polite">
+          <p class="muted">No trace run yet.</p>
+        </div>
+      </section>
+
+      <section class="panel">
+        <div class="panel-head compact">
+          <div>
+            <h2>Coverage audit</h2>
+            <p>Every stale or unverified decision.</p>
+          </div>
+        </div>
+        <div id="coverage-result" class="result">
+          <p class="muted">Loading coverage…</p>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <footer>
+    <span>Two operations, one Relate graph. No server database. No account. Open <code>ward.rl</code> read-only and
+      verify the same result.</span>
+  </footer>
+
+  <script src="/app.js"></script>
+</body>
+
+</html>
